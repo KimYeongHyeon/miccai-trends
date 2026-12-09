@@ -113,7 +113,7 @@
       <section class="panel" aria-labelledby="chart-title">
         <div class="chart-top">
           <h2 id="chart-title">주제별 논문 수</h2>
-          <label>주제 또는 논문 검색 <input id="search" type="search" placeholder="예: Mamba, 폴립"></label>
+          <label>주제 또는 논문 검색 <input id="search" type="search" placeholder="예: Mamba, 용종"></label>
         </div>
         <div id="groups" class="chart-list" role="group" aria-label="연구 주제 선택"></div>
         <p class="muted" id="results" aria-live="polite"></p>
@@ -123,7 +123,7 @@
     <noscript><p>주제를 탐색하려면 JavaScript를 켜거나 논문 목록 CSV를 열어 주세요.</p></noscript>
   </main>
   <footer class="footer"><div class="footer-inner">
-    <details><summary>주제 선정 기준</summary><p>MICCAI 2021–2026 영상 분할 논문 가운데 저자 초록이 없는 19편을 제외했습니다. 제목과 초록이 유사한 논문을 함께 읽을 수 있도록 주제별로 묶었습니다.</p></details>
+    <details><summary>문헌 묶음 기준</summary><p>MICCAI 2021–2026 영상 분할 논문 가운데 저자 초록이 없는 19편을 제외했습니다. 제목과 초록이 유사한 논문을 함께 읽을 수 있도록 주제별로 묶었습니다.</p></details>
     <a href="./literature-clusters.csv" download>논문 목록 CSV</a>
   </div></footer>
   <script type="application/json" id="literature-data"><!-- LITERATURE_DATA --></script>
@@ -210,7 +210,7 @@
     const list = byGroup.get(selected);
     const title = node("div","","topic-heading");
     title.append(node("h2",topic.name),node("strong",`${format(list.length)}편`));
-    panel.append(title,node("h3",q ? "검색한 논문" : "먼저 읽을 논문"),
+    panel.append(title,node("h3",q ? "검색 결과" : "대표 논문"),
       paperList(q ? list.slice(0,3) : topic.representatives.slice(0,3).map(id=>papers.get(id))));
     const details = node("details","","open-papers");
     details.append(node("summary",`논문 ${format(list.length)}편 모두 보기`));

@@ -1639,7 +1639,7 @@ function renderExplore() {
   const wrapper=el("explore-view");
   const initialTask=queryParams.get("task");
   const initialMethod=queryParams.get("method");
-  const tasks=new Set(initialTask==="multi"?[]:initialTask && Object.hasOwn(data.tasks,initialTask)?[initialTask]:["segmentation"]);
+  const tasks=new Set(Object.hasOwn(data.tasks,initialTask)?[initialTask]:[]);
   const selected=new Set(methods.includes(initialMethod)?[initialMethod]:["Transformer","Diffusion","Segment Anything"]);
   const settings={modality:data.modalities[queryParams.get("modality")] ? queryParams.get("modality") : "",
     year:recent,metric:"share",multi:initialTask==="multi",combine:"or",evidence:evidenceNames[queryParams.get("evidence")]?queryParams.get("evidence"):""};
@@ -1664,6 +1664,7 @@ function renderExplore() {
   scopeOptions.open=true;
   filters.append(sidebarTitle,scopeOptions);
   const taskChoice=section("연구 과제",scopeOptions);
+  taskChoice.append(node("p","과제를 선택하지 않으면 전체 과제가 포함됩니다.","subtle"));
   for(const [id,label] of Object.entries(data.tasks)) taskChoice.append(check(label,tasks.has(id),enabled=>{
     if(enabled) tasks.add(id);else tasks.delete(id);updateExplore();
   }));
@@ -1728,7 +1729,9 @@ function renderExplore() {
     const examined=withEvidence(pool,settings.evidence);
     const annual=byYear(pool,settings.evidence);
     const names=[...selected];
-    summary.textContent=`대상 ${fmt(pool.length)}편 · 근거 확인 ${fmt(examined.length)}편`;
+    summary.textContent=`전체 ${fmt(data.papers.length)}편`
+      +(pool.length===data.papers.length?"":` · 조건에 해당 ${fmt(pool.length)}편`)
+      +` · 기법 근거 확인 ${fmt(examined.length)}편`;
     const previous=document.activeElement;
     const previousControl=previous?.dataset.control;
     const previousValue=previous?.dataset.value;
@@ -1760,24 +1763,20 @@ function renderExplore() {
     if(names.length) conditions.append(chips);
     conditions.append(controls);
     const sections=[conditions,chart];
-    let annualTable;
-    if(!names.length) chart.append(node("p","탐색 조건에서 기법을 선택하세요.","subtle"));
-    else {
-      chart.append(seriesLegend(curves),drawSeries(curves,data.years,settings.metric,
-        year=>{settings.year=year;updateExplore();},settings.year));
-      const grid=node("table","","data-table");
-      const body=tableHead(grid,["연도","전체","근거 확인",...curves.map(curve=>curve.name)]);
-      annual.forEach(({year,all,known},i) => {
-        const yearButton=node("button",String(year));
-        yearButton.onclick=()=>{settings.year=year;updateExplore();};
-        const tr=row(body,"",[fmt(all.length),fmt(known.length),...curves.map(curve=>{
-          const value=curve.values[i];
-          return Number.isFinite(value)?(settings.metric==="share"?`${value.toFixed(1)}%`:fmt(value)):"—";
-        })]);
-        tr.firstChild.append(yearButton);
-      });
-      annualTable=tableContainer(grid);
-    }
+    if(!names.length) chart.append(node("p","기법을 선택하면 연도별 추이를 비교할 수 있습니다.","subtle"));
+    else chart.append(seriesLegend(curves),drawSeries(curves,data.years,settings.metric,
+      year=>{settings.year=year;updateExplore();},settings.year));
+    const grid=node("table","","data-table");
+    const body=tableHead(grid,["연도","조건에 해당","기법 근거 확인",...curves.map(curve=>curve.name)]);
+    annual.forEach(({year,all,known},i) => {
+      const yearButton=node("button",String(year));
+      yearButton.onclick=()=>{settings.year=year;updateExplore();};
+      const tr=row(body,"",[fmt(all.length),fmt(known.length),...curves.map(curve=>{
+        const value=curve.values[i];
+        return Number.isFinite(value)?(settings.metric==="share"?`${value.toFixed(1)}%`:fmt(value)):"—";
+      })]);
+      tr.firstChild.append(yearButton);
+    });
     chart.append(node("p","비율의 분모는 선택 범위에서 기법 근거가 한 가지 이상 확인된 논문입니다. 기법별 건수는 중복될 수 있습니다.","subtle memo"));
 
     const focus=annual.find(x=>x.year===settings.year).known;
@@ -1788,19 +1787,18 @@ function renderExplore() {
       const li=node("li");li.append(node("span",name),node("b",fmt(count)+"편"));results.append(li);
     }
     pairs.append(results.children.length?results:node("p","표시할 기법 조합이 없습니다.","subtle"));
-    const matching=focus.filter(combined);
+    const matching=names.length?focus.filter(combined):focus;
     const evidence=panel(`${settings.year}년 논문과 근거 · ${fmt(matching.length)}편`);
     const evidenceYear=dropdown(data.years.map(y=>[y,y]),settings.year,v=>{settings.year=Number(v);updateExplore();});
     evidenceYear.dataset.control="evidence-year";
     evidenceYear.dataset.value="picker";
     evidence.append(labelled("연도",evidenceYear),evidencePreview(matching,selected,settings.evidence));
-    if (matching.length) evidence.append(link("선택 논문을 지도에서 보기 →","map",
+    if (names.length && matching.length) evidence.append(link("선택 논문을 지도에서 보기 →","map",
       {task:settings.multi?"multi":"",taskSet:[...tasks],year:settings.year,modality:settings.modality,
        evidence:settings.evidence,tech:names,join:settings.combine},null,true));
     const insights=node("div","","insight-grid");
     insights.append(pairs,evidence);
-    sections.push(insights);
-    if(annualTable) sections.push(annualTable);
+    sections.push(insights,tableContainer(grid));
     content.replaceChildren(...sections);
     if(previousControl && previousValue) {
       for(const control of content.querySelectorAll("[data-control]")) {
@@ -1821,7 +1819,7 @@ function renderDistribution() {
   const wrapper=el("distribution-view");
   const requestedTask=queryParams.get("task");
   const requestedMethod=queryParams.get("method");
-  const states={year:String(recent),metric:"share",axis:"",modality:"",evidence:"",
+  const states={year:data.years.map(String).includes(queryParams.get("year"))?queryParams.get("year"):"",metric:"share",axis:"",modality:"",evidence:"",
     task:Object.hasOwn(data.tasks,requestedTask)?requestedTask:"segmentation",
     method:methodPreview.includes(requestedMethod)?requestedMethod:"Transformer"};
 
@@ -1837,7 +1835,9 @@ function renderDistribution() {
     const axes=columns.flatMap(column=>column.names);
     if (!axes.includes(states.method)) states.method=axes[0];
     const title=heading("과제 × 기법 분포",
-      `${states.year || "2021–2026"} · 기법 근거 확인 ${fmt(known.length)} / 전체 ${fmt(pool.length)}편`);
+      `${states.year || "2021–2026"} · 전체 ${fmt(data.papers.length)}편`
+      +(pool.length===data.papers.length?"":` · 조건에 해당 ${fmt(pool.length)}편`)
+      +` · 기법 근거 확인 ${fmt(known.length)}편`);
     const controls=node("div","","analytic-controls distribution-controls");
     const imageType=dropdown(modalityOptions(),states.modality,value=>{states.modality=value;updateDistribution();});
     imageType.dataset.control="영상 종류";
