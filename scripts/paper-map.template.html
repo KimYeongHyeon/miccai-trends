@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MICCAI Trends · 의료영상 AI 기술 흐름</title>
+<style>
+:root { color-scheme: light; --ink:#141b2b; --muted:#49566d; --line:#d3dcef; --accent:#004ac6; --paper:#f9f9ff; }
+* { box-sizing:border-box }
+body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.5 system-ui,sans-serif }
+a { color:var(--accent); text-underline-offset:3px }
+button,input,select { font:inherit; color:inherit }
+button,select,input { min-height:36px; border:1px solid var(--line); background:white; border-radius:4px; padding:5px 10px }
+button { cursor:pointer }
+button[aria-pressed="true"] { background:var(--accent); color:white; border-color:var(--accent) }
+:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+header { background:white; border-bottom:1px solid var(--line) }
+header div,main { width:min(1520px,calc(100% - 40px)); margin:0 auto }
+header div { display:flex; align-items:center; flex-wrap:wrap; gap:20px; padding:13px 0 }
+header a { color:var(--ink); text-decoration:none }
+header strong { margin-left:auto; color:var(--muted); font-size:13px; padding:3px 7px; border:1px solid var(--line); background:var(--paper) }
+header nav { display:flex; flex-wrap:wrap; gap:4px 20px; align-items:center; font-size:13px }
+header nav a { border-bottom:2px solid transparent; padding:6px 0 4px }
+header nav a[aria-current="page"] { color:var(--accent); border-color:var(--accent); font-weight:700 }
+[hidden] { display:none !important }
+.site-footer { border-top:1px solid var(--line); padding:13px 0; color:var(--muted); font-size:12px }
+.site-footer div { width:min(1520px,calc(100% - 40px)); margin:auto; display:flex; flex-wrap:wrap; gap:8px 22px }
+.site-footer span { margin-right:auto }
+.site-footer a { color:inherit }
+.analytics { display:grid; gap:14px }
+.hero { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:10px 18px; align-items:center; padding:17px 18px }
+.hero h1 { font-size:clamp(24px,3.1vw,41px) }
+.hero .actions { justify-content:end }
+.analytics h1 { margin:0 0 3px }
+.analytics .panel { padding:14px 16px }
+.analytics .memo { padding:9px 13px; border-top:1px solid var(--line); margin:8px -16px -14px }
+.cards,.statcards { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px }
+.statcards { grid-template-columns:repeat(4,minmax(0,1fr)) }
+.cards a { display:grid; gap:4px; padding:12px 14px; text-decoration:none; color:inherit }
+.cards a:hover { border-color:var(--accent) }
+.statcards strong { display:block; color:var(--accent); font:700 23px/1.35 ui-monospace,monospace }
+.analytic-layout { display:grid; grid-template-columns:minmax(190px,260px) minmax(0,1fr); gap:14px; align-items:start }
+.analytic-layout > div { display:grid; align-content:start; gap:13px; min-width:0 }
+.analytic-filters { display:grid; gap:12px }
+.analytic-filters fieldset { border:0; margin:0; padding:0; min-width:0 }
+.analytic-filters legend { font-weight:700; font-size:13px; margin-bottom:4px; padding:0 }
+.analytic-filters label { display:flex; gap:6px; align-items:center; font-size:13px }
+.analytic-filters label > input { min-height:auto; padding:0; margin:3px; accent-color:var(--accent) }
+.analytic-filters > select { width:100% }
+.analytic-filters details { border-top:1px solid var(--line); padding-top:6px; font-size:13px }
+.analytic-filters details summary { cursor:pointer; margin-bottom:4px; font-weight:650 }
+.analytic-filters .method-choice { max-height:265px; overflow:auto }
+.analytic-filters .level-1 { margin-left:9px }
+.analytic-filters .level-2 { margin-left:18px }
+.actions,.analytic-controls { display:flex; flex-wrap:wrap; align-items:center; gap:7px }
+.analytic-controls label { display:flex; align-items:center; gap:6px; font-size:13px }
+.analytic-controls select { max-width:220px }
+.action { display:inline-flex; align-items:center; min-height:34px; padding:5px 10px; border:1px solid var(--line); border-radius:4px; text-decoration:none; font-size:13px }
+.action.primary { color:white; background:var(--accent); border-color:var(--accent) }
+.metrics { display:flex; flex-wrap:wrap; align-items:center; gap:10px; color:var(--muted); font-size:13px }
+.chart-legend { display:flex; flex-wrap:wrap; gap:5px 15px; color:var(--muted); font-size:12px; margin:7px 0 }
+.chart-legend span { display:inline-flex; align-items:center }
+.svg-chart { display:block; width:100%; height:auto; min-height:208px; margin-top:5px; overflow:visible }
+.table-wrap { overflow:auto }
+.data-table { width:100%; border-collapse:collapse; font-size:13px }
+.data-table :is(th,td) { border-bottom:1px solid var(--line); padding:6px 8px; text-align:right; font-variant-numeric:tabular-nums }
+.data-table th:first-child { text-align:left }
+.data-table thead th { background:#f1f3ff; font-weight:650 }
+.data-table thead th[scope=col] { min-width:66px }
+.data-table th[scope=row] { font-weight:650; max-width:155px }
+.data-table a { white-space:nowrap }
+.data-table .matrix-cell { width:100%; min-width:58px; padding:3px; min-height:34px; font-variant-numeric:tabular-nums }
+.matrix-cell[aria-pressed="true"] { outline:2px solid var(--accent); outline-offset:1px }
+.distribution-layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(220px,280px); gap:14px; align-items:start }
+.distribution-layout aside > * + * { margin-top:9px }
+.analytic-list { display:grid; gap:7px; margin:8px 0 0; padding:0; list-style:none }
+.analytic-list li { display:flex; align-items:baseline; flex-wrap:wrap; justify-content:space-between; gap:3px 12px; border-bottom:1px solid var(--line); padding:3px 0 6px; font-size:13px }
+.analytic-list a { overflow-wrap:anywhere }
+@media (max-width:950px) { .analytic-layout,.distribution-layout { grid-template-columns:minmax(0,1fr) } .hero { grid-template-columns:1fr } .hero .actions { justify-content:start } }
+@media (max-width:650px) { .cards,.statcards { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+main { padding:23px 0 30px }
+h1 { margin:0; font-size:30px; letter-spacing:-.04em }
+h2 { margin:0; font-size:17px }
+h3 { margin:0; font-size:18px; line-height:1.42; overflow-wrap:anywhere }
+p { margin:0 }
+.heading { display:flex; align-items:baseline; flex-wrap:wrap; gap:8px 16px; margin-bottom:15px }
+.subtle { color:var(--muted); font-size:13px }
+.controls { display:flex; flex-wrap:wrap; gap:10px; align-items:end; margin-bottom:14px }
+.controls label,.paper-control { display:grid; gap:4px; font-size:12px; color:var(--muted); font-weight:650 }
+.controls :is(select,input),.paper-control select { color:var(--ink); font-size:14px; font-weight:400 }
+.controls input[type=search] { width:min(285px,100%) }
+.controls .bridge-filter { display:flex; align-items:center; min-height:36px; gap:4px }
+.bridge-filter input { min-height:0; padding:0; accent-color:var(--accent) }
+.switch { display:flex; gap:4px; margin-left:auto }
+.layout { display:grid; grid-template-columns:minmax(0,1fr) minmax(290px,335px); gap:14px; align-items:start }
+.panel { background:white; border:1px solid var(--line); border-radius:6px }
+.chart-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; padding:12px 15px }
+.toolbar { display:flex; flex-wrap:wrap; gap:5px }
+.toolbar button { font-size:12px; min-height:30px }
+#chart { position:relative; min-height:285px; height:clamp(330px,43vh,560px); margin:0 12px; border:1px solid var(--line); background:#fafcff; overflow:hidden }
+canvas { width:100%; height:100%; display:block; touch-action:none; cursor:grab }
+canvas:active { cursor:grabbing }
+#empty { position:absolute; inset:0; display:grid; place-items:center; pointer-events:none; background:#fafcff }
+#empty[hidden] { display:none }
+.legend { display:flex; flex-wrap:wrap; gap:5px; padding:10px 13px }
+.legend button { min-height:28px; padding:3px 7px; font-size:12px }
+.legend[hidden],.focus-strip[hidden] { display:none }
+.focus-strip { display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; padding:8px 14px; border-bottom:1px solid var(--line); background:#fafcff }
+.focus-strip button { min-height:28px; font-size:12px }
+#method-legend { align-items:center }
+#method-legend .legend-item { display:inline-flex; align-items:center; gap:4px; border:1px solid var(--line); border-radius:4px; font-size:12px; padding:3px 7px; min-height:28px }
+#method-legend i { margin-right:4px }
+#label-note { flex-basis:100%; margin-top:1px }
+.legend button[aria-pressed="true"] { background:#eef3fc; color:var(--ink); border-color:#9cb2d4 }
+.legend button[aria-pressed="false"] { color:var(--muted); opacity:.63 }
+.legend i,.dot { display:inline-block; width:8px; height:8px; border-radius:50%; margin-right:6px }
+.plot-footer { padding:0 14px 12px }
+.inspector { padding:14px; display:grid; gap:12px }
+.paper-control select { width:100%; text-overflow:ellipsis }
+#details { min-height:130px }
+.techniques { padding:10px 14px 12px; border-block:1px solid var(--line); background:#f8faff }
+.technique-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:6px 14px; margin-bottom:8px }
+.techniques h3 { font-size:14px }
+.technique-heading label { display:flex; gap:6px; align-items:center; font-size:12px; color:var(--muted) }
+.technique-heading input { min-height:28px; padding:2px 6px; width:148px }
+.branches { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px }
+.tech-category { min-width:0; overflow:auto; max-height:184px; border:1px solid var(--line); border-radius:4px; background:white }
+.tech-category h4 { position:sticky; z-index:1; top:0; margin:0; padding:5px 8px; background:#eef3fb; border-bottom:1px solid var(--line); font-size:12px }
+.tech-category ul { margin:0; padding:3px 5px; list-style:none }
+.tech-category ul ul { margin-left:7px; padding:0 0 0 5px; border-left:1px solid var(--line) }
+.tech-category button { display:flex; width:100%; align-items:baseline; justify-content:space-between; gap:5px; border-color:transparent; min-height:25px; padding:1px 4px; font-size:12px; text-align:left; overflow-wrap:anywhere }
+.tech-category button:hover { background:#eef3fc }
+.tech-category button[aria-pressed="true"] { background:var(--accent); color:white }
+.tech-category button .count { font-variant-numeric:tabular-nums; flex:none; opacity:.82 }
+.tech-category button.root { font-weight:650 }
+#no-techniques { padding:6px 0 0 }
+@media (max-width:1100px) { .branches { grid-template-columns:repeat(2,minmax(0,1fr)) } }
+.cluster-info { margin:0 14px 10px; font-size:13px; color:var(--muted) }
+.cluster-info summary { cursor:pointer }
+.cluster-info p { margin:4px 0 }
+#mixed-techniques { display:flex; flex-wrap:wrap; gap:4px 14px; padding-left:19px; margin:4px 0 0 }
+.small-groups { margin:0 14px 8px; font-size:12px }
+.small-groups summary { cursor:pointer; color:var(--accent) }
+.small-groups .legend { padding:6px 0 0 }
+#details > * + * { margin-top:12px }
+#details ul { display:flex; flex-wrap:wrap; gap:6px; padding:0; list-style:none }
+#details li { background:var(--paper); border:1px solid var(--line); padding:3px 6px; border-radius:4px; font-size:12px }
+.evidence { display:grid; gap:7px; border-left:2px solid #7b9bcf; margin-left:0; padding:4px 0 4px 10px }
+.evidence p { white-space:pre-line; overflow-wrap:anywhere; font-size:13px }
+.evidence strong { font-size:13px }
+details.panel { margin-top:14px; padding:12px 14px }
+details p { margin-top:8px; max-width:95ch }
+button:disabled,select:disabled { cursor:default; opacity:.55 }
+@media (max-width:850px) { .layout { grid-template-columns:1fr } #chart { height:55vw } .switch { margin-left:0 } }
+@media (max-width:520px) { main,header div { width:calc(100% - 24px) } .controls label { max-width:100% } .controls select { max-width:280px } }
+</style>
+</head>
+<body>
+<header><div>
+    <a href="?view=flow"><b>MICCAI Trends</b></a>
+    <nav aria-label="주요 메뉴">
+      <a href="?view=flow" data-view-link="flow">기술 흐름 개요</a>
+      <a href="?view=explore" data-view-link="explore">기법 탐색</a>
+      <a href="?view=distribution" data-view-link="distribution">기법 분포</a>
+      <a href="?view=map" data-view-link="map">논문 지도</a>
+      <a href="#map-method" id="criteria-link">집계 기준</a>
+    </nav>
+    <strong>2021–2026</strong>
+</div></header>
+<main>
+  <section id="flow-view" class="analytics" hidden aria-label="기술 흐름 개요"></section>
+  <section id="explore-view" class="analytics" hidden aria-label="기법 탐색"></section>
+  <section id="distribution-view" class="analytics" hidden aria-label="기법 분포"></section>
+  <section id="map-view" aria-label="논문 지도">
+  <div class="heading"><h1>논문 지도</h1><p id="summary" class="subtle" aria-live="polite"></p></div>
+  <div class="controls">
+    <label>과제<select id="task"></select></label>
+    <label>연도<select id="year"></select></label>
+    <label>모달리티<select id="modality"></select></label>
+    <label>기법<select id="method"></select></label>
+    <label>근거<select id="map-evidence"></select></label>
+    <label>논문 제목 검색<input id="search" type="search" placeholder="예: RaMA, SegMamba"></label>
+    <label class="bridge-filter"><input id="bridges-only" type="checkbox"> 복합 기법만</label>
+    <label>색상<select id="map-color">
+      <option value="method">기법 계보</option><option value="task">임상 과제</option><option value="year">연도</option>
+    </select></label>
+    <div class="switch" role="group" aria-label="표시 차원"><button id="mode-2d" aria-pressed="true">2D</button><button id="mode-3d" aria-pressed="false">3D</button></div>
+  </div>
+  <div id="linked-combination" class="analytic-controls" hidden></div>
+  <div class="layout">
+    <section class="panel" aria-labelledby="chart-title">
+      <div class="chart-head"><h2 id="chart-title">방법이 비슷한 논문의 분포</h2>
+        <div class="toolbar"><button id="zoom-in">확대</button><button id="zoom-out">축소</button><button id="reset">보기 초기화</button></div>
+      </div>
+      <section class="techniques" aria-labelledby="technique-heading">
+        <div class="technique-heading">
+          <h3 id="technique-heading">전체 기법 <span id="method-count" class="subtle"></span></h3>
+          <label>기법명 찾기<input id="technique-search" type="search" placeholder="예: nnU-Net, DDPM"></label>
+        </div>
+        <div id="technique-branches" class="branches"></div>
+        <p id="no-techniques" class="subtle" hidden>해당 이름의 기법이 없습니다.</p>
+      </section>
+      <div id="method-focus" class="focus-strip" hidden>
+        <strong id="method-focus-title"></strong>
+        <button id="method-back" type="button"></button>
+      </div>
+      <div id="method-legend" class="legend" aria-label="하위 기법 범례" hidden></div>
+      <div id="chart"><canvas id="plot" role="img" aria-label="논문 군집 지도. 키보드로는 옆의 논문 선택 목록을 사용하세요."></canvas><p id="empty" hidden>조건에 맞는 논문이 없습니다.</p></div>
+      <div id="map-color-legend" class="legend" aria-label="점 색상 범례" hidden></div>
+      <div id="legend" class="legend" role="group" aria-label="군집 필터"></div>
+      <details id="small-groups" class="small-groups" hidden>
+        <summary>소규모 군집 <span id="small-count"></span></summary>
+        <div id="small-legend" class="legend" role="group" aria-label="소규모 군집 필터"></div>
+      </details>
+      <details id="mixed-info" class="cluster-info">
+        <summary>대표 기법 미확인 묶음의 구성</summary>
+        <p id="mixed-counts"></p><ul id="mixed-techniques"></ul>
+      </details>
+      <p id="hint" class="plot-footer subtle"></p>
+    </section>
+    <aside class="panel inspector" aria-labelledby="inspector-title">
+      <h2 id="inspector-title">논문과 근거</h2>
+      <label class="paper-control">표시된 논문에서 선택<select id="papers"></select></label>
+      <article id="details" aria-live="polite"></article>
+    </aside>
+  </div>
+  </section>
+  <details class="panel" id="map-method"><summary>군집과 표시 기준</summary>
+    <p>기존 MICCAI 연구 동향 자료에 수록된 2021–2026년 논문을 사용합니다. 과제 필터는 기존 핵심 과제 태그를 사용합니다. 기법은 논문 단위로 표시하므로 과제와 기법의 연결은 근거 문장에서 확인할 수 있습니다.</p>
+    <p>제목과 저자 초록에서 제안·사용을 나타내는 문장을 규칙으로 찾아 기법 후보를 추출했습니다. 제목 일치, 초록, 본문 대체 텍스트를 구별해 표시합니다. 자료가 부족하거나 규칙에 맞는 근거가 없는 경우에는 미확인으로 표시합니다.</p>
+    <p>제목, 방법을 설명한 문장과 추출 기법을 TF-IDF 벡터로 만들고 K-means로 10개 탐색 군집을 나눴습니다. UMAP으로 계산한 같은 3차원 좌표를 2D에서는 앞의 두 축으로 봅니다. 군집의 20% 이상에서 같은 기법 근거가 잡힌 경우 범례에 그 기법을 표시합니다. 나머지 군집은 범례에서 대표 기법 미확인으로 묶어 봅니다. 이 묶음은 여러 기법으로 나뉘며, 개별 논문의 기법 근거 미확인과 별개의 표시입니다. 위치와 군집은 현재 자료에서의 탐색용 요약이며 축에는 물리적 단위가 없습니다.</p>
+    <p>기법을 선택하면 지도 좌표에 하위 기법별 색과 이름을 표시합니다. 한 논문에서 여러 하위 기법이 잡힌 경우 점에 여러 색을 나눠 쓰며, 하위 기법 편수는 중복될 수 있습니다. 회색은 상위 기법 근거만 확인된 논문입니다.</p>
+  </details>
+</main>
+<footer class="site-footer"><div><span>MICCAI Trends · 2021–2026</span><a href="#map-method">집계 기준</a><a href="./index.html?legacy=1#method" id="archive-link">기존 자료 내려받기 (ZIP)</a></div></footer>
+<script type="application/json" id="map-data"><!-- PAPER_MAP_DATA --></script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const data = JSON.parse(el("map-data").textContent);
+const queryParams = new URLSearchParams(location.search);
+const requestedView = queryParams.get("view");
+const pages = {flow:"기술 흐름 개요",explore:"기법 탐색",distribution:"기법 분포",map:"논문 지도"};
+const currentView = Object.hasOwn(pages,requestedView) ? requestedView : "map";
+for (const view of Object.keys(pages)) {
+  el(`${view}-view`).hidden = currentView !== view;
+  if (currentView === view) document.querySelector(`[data-view-link="${view}"]`).setAttribute("aria-current","page");
+}
+document.title = `${pages[currentView]} · MICCAI Trends`;
+const palette = ["#1755c0","#aa4b06","#08785f","#7344a4","#bc3d67","#067c94","#566886","#706306","#a14736","#3c7e2e"];
+const number = new Intl.NumberFormat("ko");
+const mapEvidence = {abstract:"저자 초록",title:"제목",body:"본문 대체 텍스트"};
+const linked = {methods:queryParams.getAll("tech").filter(name=>data.methods.includes(name)),
+  tasks:queryParams.getAll("taskSet").filter(name=>Object.hasOwn(data.tasks,name)),
+  join:queryParams.get("join")==="and"?"and":"or"};
+const controls = {evidence:el("map-evidence"),task: el("task"), year: el("year"), modality: el("modality"), color:el("map-color"), method: el("method"), search: el("search"), papers: el("papers")};
+const canvas = el("plot");
+const ctx = canvas.getContext("2d");
+const techniqueCategories = [];
+const methodsByName = new Map();
+function indexMethods(items, parent = "") {
+  for (const item of items) {
+    methodsByName.set(item.name, {...item, parent});
+    indexMethods(item.children, item.name);
+  }
+}
+for (const category of data.taxonomy) indexMethods(category.nodes);
+const paperColors = new Map();
+const bridgePapers = new Set();
+let focus = null;
+const groupSummary = new Map(data.groups.map(group => {
+  const [name, count] = group.top[0] ?? ["", 0];
+  return [group.id, count / group.n >= .2 ? name : null];
+}));
+const bucketId = group => groupSummary.get(group) ? String(group) : "unclear";
+const unclearColor = "#665c75";
+const unknownColor = "#959fb1";
+const buckets = new Map(data.groups.filter(group => groupSummary.get(group.id))
+  .map(group => [String(group.id), {name:groupSummary.get(group.id), color:palette[group.id]}]));
+buckets.set("unclear", {name:"대표 기법 미확인", color:unclearColor});
+const allowed = new Set(buckets.keys());
+const groupButtons = new Map();
+const methodButtons = new Map();
+const bucketCounts = new Map();
+const defaultCamera = {x:0, y:0, zoom:1, yaw:-.48, pitch:-.32};
+const camera = {...defaultCamera};
+let mode = "2d", selected, visible = [], projected = [], frame, drag;
+const byId = new Map(data.papers.map(paper => [paper.id,paper]));
+
+function node(tag, text, className) {
+  const element = document.createElement(tag);
+  if (text) element.textContent = text;
+  if (className) element.className = className;
+  return element;
+}
+
+function options(select, entries) {
+  select.replaceChildren(...entries.map(([value, label]) => new Option(label, value)));
+}
+
+options(controls.task, [["", "모든 과제"], ...Object.entries(data.tasks), ["multi", "다중 과제"], ["unknown", "과제 태그 미확인"]]);
+options(controls.year, [["", "전체 연도"], ...data.years.map(year => [year, year])]);
+options(controls.modality, [["", "전체 모달리티"], ...Object.entries(data.modalities)]);
+options(controls.evidence, [["","전체 근거"], ...Object.entries(mapEvidence)]);
+options(controls.method, [["", "모든 기법"], ...data.methods.map(name => [name, name]), ["unknown", "기법 근거 미확인"]]);
+let requested = "";
+try { requested = decodeURIComponent(location.hash.slice(1)); } catch {}
+const initial = byId.get(requested);
+controls.task.value = initial && !initial.tasks.includes("segmentation") ? "" : "segmentation";
+for (const [key, param] of [["task","task"],["year","year"],["method","method"],["modality","modality"],["evidence","evidence"]]) {
+  const value = queryParams.get(param);
+  if (value !== null && [...controls[key].options].some(option => option.value === value)) controls[key].value = value;
+}
+selected = initial ?? data.papers.find(paper => /^Source-Free Domain Adaptation for Medical Image Segmentation via LLM-Agent Collaboration$/.test(paper.title));
+
+function leafTags(paper,evidence="") {
+  const tags=Object.keys(paper.tags).filter(name => !evidence || paper.tags[name].source===mapEvidence[evidence]);
+  const ancestors=new Set();
+  for (const name of tags) {
+    let parent=methodsByName.get(name)?.parent;
+    while(parent) { ancestors.add(parent); parent=methodsByName.get(parent)?.parent; }
+  }
+  return tags.filter(name=>!ancestors.has(name));
+}
+
+function update() {
+  const task = controls.task.value;
+  const year = controls.year.value;
+  const method = controls.method.value;
+  const query = controls.search.value.trim().toLowerCase();
+  const expectedSource = mapEvidence[controls.evidence.value];
+  const hasTag = (paper,name) => Object.hasOwn(paper.tags,name) && (!expectedSource || paper.tags[name].source===expectedSource);
+  const scope = data.papers.filter(paper => (!task || (task === "unknown" ? !paper.tasks.length
+      : task === "multi" ? paper.tasks.length > 1 : paper.tasks.includes(task)))
+    && (!linked.tasks.length || linked.tasks.some(name=>paper.tasks.includes(name)))
+    && (!year || paper.year === Number(year))
+    && (!controls.modality.value || paper.modalities.includes(controls.modality.value))
+    && (!query || paper.title.toLowerCase().includes(query)));
+  const methodCounts = new Map();
+  for (const paper of scope) {
+    for (const tag of Object.keys(paper.tags)) if (hasTag(paper,tag)) methodCounts.set(tag, (methodCounts.get(tag) ?? 0) + 1);
+  }
+  const filtered = scope.filter(paper =>
+    (!method || (method === "unknown" ? !Object.keys(paper.tags).some(name=>hasTag(paper,name)) : hasTag(paper,method))) &&
+    (!linked.methods.length || (linked.join==="and"
+      ? linked.methods.every(name=>hasTag(paper,name)) : linked.methods.some(name=>hasTag(paper,name)))));
+  const linkedPanel = el("linked-combination");
+  linkedPanel.hidden = !linked.methods.length && !linked.tasks.length;
+  linkedPanel.replaceChildren();
+  if (!linkedPanel.hidden) {
+    const labels = [linked.tasks.map(name=>data.tasks[name]).join(" 또는 "),
+      linked.methods.join(linked.join==="and" ? " + " : " 또는 ")].filter(Boolean);
+    const reset = node("button","연결 조건 지우기");
+    reset.onclick=()=>{linked.methods=[];linked.tasks=[];update();reset.remove();};
+    linkedPanel.append(node("span",labels.join(" · "),"subtle"),reset);
+  }
+  focus = methodsByName.get(method) ?? null;
+  bridgePapers.clear();
+  for (const paper of filtered) if (leafTags(paper,controls.evidence.value).length>1) bridgePapers.add(paper.id);
+  const shown = el("bridges-only").checked ? filtered.filter(paper=>bridgePapers.has(paper.id)) : filtered;
+  visible = focus || controls.color.value !== "method" ? shown : shown.filter(paper => allowed.has(bucketId(paper.group)));
+  if (!visible.includes(selected)) selected = visible[0];
+  const source = visible.filter(paper => paper.source === "제목만").length;
+  const unknown = visible.filter(paper => !Object.keys(paper.tags).length).length;
+  el("summary").textContent = `표시 ${number.format(visible.length)} / 전체 ${number.format(data.papers.length)}편 · 제목만 ${number.format(source)}편 · 기법 근거 미확인 ${number.format(unknown)}편`;
+  options(controls.papers, visible.map(paper => [paper.id, `${paper.year} · ${paper.title}`]));
+  controls.papers.disabled = !visible.length;
+  el("empty").hidden = visible.length > 0;
+  renderTechniques(methodCounts, method);
+  renderLegend(shown);
+  renderMethodFocus();
+  renderColorLegend();
+  renderDetails();
+  requestDraw();
+}
+
+function selectPaper(paper) {
+  if (!paper) return;
+  selected = paper;
+  history.replaceState(null, "", "#" + encodeURIComponent(paper.id));
+  renderDetails();
+  requestDraw();
+}
+
+function renderDetails() {
+  const details = el("details");
+  details.replaceChildren();
+  if (!selected) {
+    details.append(node("p", "필터를 바꾸면 해당 논문을 볼 수 있습니다.", "subtle"));
+    return;
+  }
+  controls.papers.value = selected.id;
+  const {year,title,url,tasks,tags,group,source} = selected;
+  const marker = node("i", "", "dot");
+  const colorBy = mapPaperGroup(selected);
+  const bucket = buckets.get(bucketId(group));
+  const matches = paperColors.get(selected.id);
+  const color = matches ? (matches.colors[0] ?? unknownColor) : colorBy?.color ?? (Object.keys(tags).length ? bucket.color : unknownColor);
+  marker.style.background = matches?.colors.length > 1 ? colorSegments(matches.colors) : color;
+  const label = focus ? matches?.names.join(" · ") || `${focus.name} · 하위 기법 미확인` : colorBy?.name ?? bucket.name;
+  const compound = bridgePapers.has(selected.id) ? " · 복합 기법" : "";
+  const meta = node("p", `${year} · ${label} · ${source}${compound}`, "subtle");
+  meta.prepend(marker);
+  details.append(meta, node("h3", title), node("p", tasks.map(task => data.tasks[task]).join(" · ") || "과제 태그 미확인", "subtle"));
+  if (selected.modalities.length) details.append(node("p", selected.modalities.map(id => data.modalities[id]).join(" · "), "subtle"));
+  const link = node("a", "논문 원문 ↗");
+  link.id = "paper-source";
+  link.href = url;
+  link.target = "_blank";
+  link.rel = "noopener noreferrer";
+  details.append(link);
+  const entries = Object.entries(tags);
+  if (!entries.length) {
+    details.append(node("p", "현재 규칙으로 찾은 세부 기법 근거가 없습니다.", "subtle"));
+    return;
+  }
+  const list = node("ul");
+  const byEvidence = new Map();
+  for (const [name, item] of entries) {
+    list.append(node("li", item.source === "제목" ? name + " · 제목" : name));
+    const match = byEvidence.get(item.text) ?? {source:item.source, names:[]};
+    match.names.push(name);
+    byEvidence.set(item.text, match);
+  }
+  details.append(list);
+  for (const [text,{source,names}] of byEvidence) {
+    const quote = node("blockquote", "", "evidence");
+    quote.lang = "en";
+    quote.append(node("strong", source + " · " + names.join(", ")), node("p", text));
+    details.append(quote);
+  }
+}
+
+function buildTechniqueList(items, depth = 0) {
+  const list = node("ul");
+  const states = items.map(item => {
+    const li = node("li");
+    const button = node("button", "", depth === 0 ? "root" : "");
+    button.dataset.method = item.name;
+    button.onclick = () => {
+      controls.method.value = controls.method.value === item.name ? "" : item.name;
+      update();
+    };
+    methodButtons.set(item.name, button);
+    li.append(button);
+    const child = item.children.length ? buildTechniqueList(item.children, depth + 1) : null;
+    if (child) li.append(child.list);
+    list.append(li);
+    return {name:item.name, li, children:child?.states ?? []};
+  });
+  return {list, states};
+}
+
+function filterTechniqueTree() {
+  const query = el("technique-search").value.trim().toLowerCase();
+  function show(states, ancestorMatch = false) {
+    let any = false;
+    for (const {name, li, children} of states) {
+      const self = ancestorMatch || name.toLowerCase().includes(query);
+      const descendant = show(children,self);
+      li.hidden = !(self || descendant);
+      if (!li.hidden) any = true;
+    }
+    return any;
+  }
+  for (const {section, states, name} of techniqueCategories) {
+    section.hidden = !show(states, name.includes(query));
+  }
+  el("no-techniques").hidden = techniqueCategories.some(category => !category.section.hidden);
+}
+
+function renderTechniques(counts, current) {
+  if (!methodButtons.size) {
+    for (const category of data.taxonomy) {
+      const section = node("section", "", "tech-category");
+      const {list, states} = buildTechniqueList(category.nodes);
+      section.append(node("h4", category.name),list);
+      techniqueCategories.push({section, states, name:category.name});
+      el("technique-branches").append(section);
+    }
+    el("technique-search").addEventListener("input",filterTechniqueTree);
+  }
+  for (const [name, button] of methodButtons) {
+    const count = number.format(counts.get(name) ?? 0);
+    button.replaceChildren(node("span",name), node("span", count, "count"));
+    button.setAttribute("aria-pressed", String(name === current));
+    button.setAttribute("aria-label", `${name}, ${count}편`);
+  }
+  el("method-count").textContent = `· ${data.methods.length}종 · 상위 기법 편수에 하위 기법 포함`;
+}
+
+function renderLegend(papers) {
+  bucketCounts.clear();
+  const unclearMethods = new Map();
+  let unclearWithEvidence = 0;
+  for (const paper of papers) {
+    const id = bucketId(paper.group);
+    bucketCounts.set(id, (bucketCounts.get(id) ?? 0) + 1);
+    if (id !== "unclear") continue;
+    const methods = Object.keys(paper.tags);
+    if (methods.length) unclearWithEvidence++;
+    for (const name of methods) unclearMethods.set(name, (unclearMethods.get(name) ?? 0) + 1);
+  }
+  let small = 0;
+  for (const [id, bucket] of buckets) {
+    let button = groupButtons.get(id);
+    if (!button) {
+      button = node("button");
+      button.dataset.cluster = id;
+      button.onclick = () => {
+        if (allowed.has(id)) allowed.delete(id);
+        else allowed.add(id);
+        update();
+      };
+      groupButtons.set(id, button);
+    }
+    const count = bucketCounts.get(id) ?? 0;
+    const marker = node("i");
+    marker.style.background = bucket.color;
+    button.replaceChildren(marker, document.createTextNode(`${bucket.name} · ${number.format(count)}편`));
+    button.setAttribute("aria-pressed", String(allowed.has(id)));
+    button.hidden = !count;
+    const isSmall = id !== "unclear" && count < 30;
+    if (isSmall && count) small++;
+    const parent = el(isSmall ? "small-legend" : "legend");
+    if (button.parentNode !== parent) parent.append(button);
+  }
+  el("small-groups").hidden = !small;
+  el("small-count").textContent = `(${small}개, 30편 미만)`;
+  const unclear = bucketCounts.get("unclear") ?? 0;
+  el("mixed-info").hidden = !unclear;
+  el("mixed-counts").textContent =
+    `대표 기법이 정해지지 않은 ${number.format(unclear)}편 중 ${number.format(unclearWithEvidence)}편에서 개별 기법 근거가 확인됐습니다. 나머지 ${number.format(unclear - unclearWithEvidence)}편은 근거 미확인입니다.`;
+  el("mixed-techniques").replaceChildren(...[...unclearMethods].sort((a,b) => b[1]-a[1]).slice(0,6)
+    .map(([name,count]) => node("li", `${name} ${number.format(count)}편`)));
+}
+
+function colorSegments(colors) {
+  return `conic-gradient(${colors.map((color, i) => `${color} ${i / colors.length * 100}% ${(i + 1) / colors.length * 100}%`).join(", ")})`;
+}
+
+function renderMethodFocus() {
+  const legend = el("method-legend");
+  el("legend").hidden = Boolean(focus);
+  el("small-groups").hidden ||= Boolean(focus);
+  el("mixed-info").hidden ||= Boolean(focus);
+  el("method-focus").hidden = legend.hidden = !focus;
+  controls.color.disabled = Boolean(focus);
+  controls.color.title = focus ? "기법을 선택하면 하위 기법 색상을 표시합니다." : "";
+  paperColors.clear();
+  if (!focus) {
+    legend.replaceChildren();
+    refreshHint();
+    return;
+  }
+  const children = focus.children.map(({name}, i) => ({name,color:palette[i % palette.length],count:0}));
+  const active = children.length ? children : [{name:focus.name,color:palette[0],count:0}];
+  let parentOnly = 0;
+  for (const paper of visible) {
+    const matches = active.filter(entry => Object.hasOwn(paper.tags,entry.name)
+      && (!controls.evidence.value || paper.tags[entry.name].source === mapEvidence[controls.evidence.value]));
+    for (const match of matches) match.count++;
+    if (!matches.length) parentOnly++;
+    paperColors.set(paper.id, {names:matches.map(entry => entry.name),colors:matches.map(entry => entry.color)});
+  }
+
+  el("method-focus-title").textContent = children.length ? `${focus.name} · 하위 기법 분포` : focus.name;
+  const goBack = el("method-back");
+  goBack.textContent = focus.parent ? `상위 기법 · ${focus.parent}` : "전체 군집 보기";
+  goBack.onclick = () => { controls.method.value = focus.parent; update(); };
+  const entries = active.filter(entry => entry.count);
+  if (parentOnly) entries.push({name:"하위 기법 미확인",color:unknownColor,count:parentOnly,unknown:true});
+  const items = entries.map(({name,color,count,unknown}) => {
+    const drill = children.length && !unknown;
+    const item = node(drill ? "button" : "span", "", "legend-item");
+    if (drill) {
+      item.type = "button";
+      item.dataset.childMethod = name;
+      item.onclick = () => { controls.method.value = name; update(); };
+    }
+    const marker = node("i");
+    marker.style.background = color;
+    item.append(marker, document.createTextNode(`${name} · ${number.format(count)}편`));
+    return item;
+  });
+  if (children.length && visible.length) {
+    items.push(node("p", "여러 하위 기법이 확인된 논문은 점 하나에 색을 나눠 표시합니다.", "subtle"));
+    items.at(-1).id = "label-note";
+  }
+  legend.replaceChildren(...items);
+  refreshHint();
+}
+
+function mapPaperGroup(paper) {
+  if (controls.color.value === "year") return {name:String(paper.year),color:palette[data.years.indexOf(paper.year)]};
+  if (controls.color.value !== "task") return null;
+  if (!paper.tasks.length) return {name:"과제 미확인",color:unknownColor};
+  if (paper.tasks.length > 1) return {name:"다중 과제",color:"#655077"};
+  const [task] = paper.tasks;
+  return {name:data.tasks[task],color:palette[Object.keys(data.tasks).indexOf(task)]};
+}
+
+function renderColorLegend() {
+  const active = !focus && controls.color.value !== "method";
+  const legend = el("map-color-legend");
+  legend.hidden = !active;
+  if (!active) return;
+  el("legend").hidden = el("small-groups").hidden = el("mixed-info").hidden = true;
+  const counts = new Map();
+  for (const paper of visible) {
+    const {name,color} = mapPaperGroup(paper);
+    const entry = counts.get(name) ?? {name,color,n:0};
+    entry.n++;
+    counts.set(name,entry);
+  }
+  legend.replaceChildren(...[...counts.values()].sort((a,b) => a.name.localeCompare(b.name)).map(({name,color,n}) => {
+    const item=node("span",`${name} · ${number.format(n)}편`, "subtle");
+    const dot=node("i"); dot.style.background=color; item.prepend(dot);
+    return item;
+  }));
+}
+
+function requestDraw() {
+  if (!frame) frame = requestAnimationFrame(draw);
+}
+
+function draw() {
+  frame = undefined;
+  const width = canvas.clientWidth, height = canvas.clientHeight;
+  const ratio = window.devicePixelRatio || 1;
+  const backing = [Math.round(width * ratio), Math.round(height * ratio)];
+  if (canvas.width !== backing[0] || canvas.height !== backing[1]) {
+    canvas.width = backing[0];
+    canvas.height = backing[1];
+  }
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, width, height);
+  const [cy, sy, cp, sp] = [Math.cos(camera.yaw), Math.sin(camera.yaw), Math.cos(camera.pitch), Math.sin(camera.pitch)];
+  const scale = Math.min(width, height) * (mode === "3d" ? .29 : .43) * camera.zoom;
+  const project = ([x,y,z]) => {
+    if (mode === "3d") {
+      const a = x * cy + z * sy;
+      const b = -x * sy + z * cy;
+      [x,y,z] = [a, y * cp - b * sp, y * sp + b * cp];
+    }
+    return {x:width / 2 + camera.x + x * scale, y:height / 2 + camera.y - y * scale, z};
+  };
+
+  function line(a,b) {
+    const start = project(a), end = project(b);
+    ctx.moveTo(start.x,start.y);
+    ctx.lineTo(end.x,end.y);
+  }
+  ctx.beginPath();
+  for (let i = -1; i <= 1; i += .25) {
+    if (mode === "3d") {
+      line([i,-1,-1],[i,-1,1]);
+      line([-1,-1,i],[1,-1,i]);
+      line([-1,i,-1],[1,i,-1]);
+      line([i,-1,-1],[i,1,-1]);
+      line([-1,i,-1],[-1,i,1]);
+    } else {
+      line([i,-1,0],[i,1,0]);
+      line([-1,i,0],[1,i,0]);
+    }
+  }
+  ctx.strokeStyle = "#dbe4f1";
+  ctx.stroke();
+  ctx.font = "11px system-ui";
+  ctx.fillStyle = "#516079";
+  ctx.fillText("투영 1", width-48, height-12);
+  ctx.fillText("투영 2", 10, 19);
+  if (mode === "3d") {
+    const zAxis = project([-1,-1,1]);
+    ctx.fillText("투영 3", Math.max(6,Math.min(width-48,zAxis.x-37)), Math.min(height-22,zAxis.y+17));
+  }
+
+  projected = visible.map(paper => ({...project(paper.xyz), paper}));
+  if (mode === "3d") projected.sort((a,b) => a.z - b.z);
+  const base = visible.length > 2000 ? 2.25 : visible.length > 300 ? 3.15 : 4.25;
+  for (const point of projected) {
+    const radius = base * (mode === "3d" ? Math.max(.72, 1 + point.z * .18) : 1);
+    const colors = paperColors.get(point.paper.id)?.colors ??
+      [mapPaperGroup(point.paper)?.color ?? (Object.keys(point.paper.tags).length ? buckets.get(bucketId(point.paper.group)).color : unknownColor)];
+    ctx.globalAlpha = point.paper === selected ? 1 : .82;
+    if (colors.length <= 1) {
+      ctx.beginPath();
+      ctx.arc(point.x,point.y,radius,0,Math.PI*2);
+      ctx.fillStyle = colors[0] ?? unknownColor;
+      ctx.fill();
+    } else for (const [index,color] of colors.entries()) {
+      const start = -Math.PI / 2 + index * 2 * Math.PI / colors.length;
+      ctx.beginPath();
+      ctx.moveTo(point.x,point.y);
+      ctx.arc(point.x,point.y,radius,start,start + 2 * Math.PI / colors.length);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    if (bridgePapers.has(point.paper.id)) {
+      ctx.beginPath();
+      ctx.arc(point.x,point.y,radius+1.3,0,Math.PI*2);
+      ctx.strokeStyle = "#314467";
+      ctx.lineWidth = .7;
+      ctx.stroke();
+      ctx.lineWidth = 1;
+    }
+  }
+  ctx.globalAlpha = 1;
+  if (focus) {
+    const labels = (focus.children.length ? focus.children : [focus]).map(({name},i) => ({
+      name,color:palette[i % palette.length],
+      points:projected.filter(point => paperColors.get(point.paper.id)?.names.includes(name)),
+    }));
+    drawMapLabels(labels,width,height);
+  } else if (mode === "2d" && controls.color.value === "method") {
+    const labels = [...buckets].filter(([id]) => id !== "unclear" && allowed.has(id) && (bucketCounts.get(id) ?? 0) >= 30)
+      .map(([id,bucket]) => ({...bucket,points:projected.filter(point => bucketId(point.paper.group) === id)}));
+    drawMapLabels(labels,width,height);
+  }
+  const marked = projected.find(point => point.paper === selected);
+  if (marked) {
+    ctx.beginPath();
+    ctx.arc(marked.x,marked.y,base+3.5,0,Math.PI*2);
+    ctx.strokeStyle = "#13203a";
+    ctx.lineWidth = 1.6;
+    ctx.stroke();
+    ctx.lineWidth = 1;
+  }
+}
+
+function drawMapLabels(labels, width, height) {
+  const anchors = [];
+  for (const {name,color,points} of labels) {
+    const onScreen = points.filter(p => p.x >= 0 && p.x < width && p.y >= 0 && p.y < height);
+    if (!onScreen.length) continue;
+    const centroidX = onScreen.reduce((sum,p) => sum + p.x,0) / onScreen.length;
+    const centroidY = onScreen.reduce((sum,p) => sum + p.y,0) / onScreen.length;
+    const closest = onScreen.reduce((best,p) => Math.hypot(p.x-centroidX,p.y-centroidY)
+      < Math.hypot(best.x-centroidX,best.y-centroidY) ? p : best);
+    anchors.push({name,color,x:closest.x,y:closest.y});
+  }
+  anchors.sort((a,b) => a.y-b.y);
+  let lastY = -Infinity;
+  ctx.font = "600 12px system-ui";
+  ctx.lineJoin = "round";
+  for (const {name,color,x,y} of anchors) {
+    const widest = Math.min(width - 16,ctx.measureText(name).width);
+    const left = Math.max(8,Math.min(width - widest - 8,x + 10));
+    const top = Math.max(16,y - 8,lastY + 16);
+    if (top >= height - 18) break;
+    ctx.strokeStyle = "#fafcff";
+    ctx.lineWidth = 4;
+    ctx.strokeText(name,left,top,width - 16);
+    ctx.fillStyle = color;
+    ctx.fillText(name,left,top,width - 16);
+    lastY = top;
+  }
+  ctx.lineWidth = 1;
+}
+
+function refreshHint() {
+  const interaction = mode === "3d" ? "드래그하여 회전" : "드래그하여 이동";
+  const coding = focus?.children.length ? "회색 점은 하위 기법 미확인입니다." :
+    focus ? "점을 누르면 논문과 근거를 볼 수 있습니다." : "회색 점은 세부 기법 근거 미확인입니다.";
+  el("hint").textContent = `${interaction} · 스크롤하여 확대/축소 · ${!focus && controls.color.value !== "method" ? "색은 선택한 범례를 따릅니다." : coding} 테두리는 복합 기법 논문입니다.`;
+}
+
+function setMode(next) {
+  mode = next;
+  for (const key of ["2d","3d"]) el("mode-" + key).setAttribute("aria-pressed",String(key === mode));
+  refreshHint();
+  requestDraw();
+}
+
+function zoom(factor) {
+  camera.zoom = Math.max(.35,Math.min(12,camera.zoom * factor));
+  requestDraw();
+}
+
+for (const key of ["task","year","modality","method","evidence","color"]) controls[key].addEventListener("change", update);
+controls.search.addEventListener("input",update);
+el("bridges-only").addEventListener("change",update);
+controls.papers.addEventListener("change", () => selectPaper(byId.get(controls.papers.value)));
+el("mode-2d").onclick = () => setMode("2d");
+el("mode-3d").onclick = () => setMode("3d");
+el("zoom-in").onclick = () => zoom(1.25);
+el("zoom-out").onclick = () => zoom(.8);
+el("reset").onclick = () => { Object.assign(camera,defaultCamera); requestDraw(); };
+new ResizeObserver(requestDraw).observe(canvas);
+canvas.addEventListener("wheel", event => {
+  if (event.ctrlKey || event.metaKey) return;
+  event.preventDefault();
+  zoom(event.deltaY < 0 ? 1.12 : 1/1.12);
+}, {passive:false});
+canvas.addEventListener("pointerdown", event => {
+  if (!event.isPrimary || event.button !== 0) return;
+  canvas.setPointerCapture(event.pointerId);
+  drag = {x:event.clientX,y:event.clientY,moved:false};
+});
+canvas.addEventListener("pointermove", event => {
+  if (!drag || !event.isPrimary) return;
+  const dx = event.clientX - drag.x, dy = event.clientY - drag.y;
+  if (!drag.moved && Math.hypot(dx,dy) < 4) return;
+  drag = {x:event.clientX,y:event.clientY,moved:true};
+  if (mode === "3d") {
+    camera.yaw += dx * .009;
+    camera.pitch += dy * .009;
+  } else {
+    camera.x += dx;
+    camera.y += dy;
+  }
+  requestDraw();
+});
+canvas.addEventListener("pointercancel", () => { drag = undefined; });
+canvas.addEventListener("pointerup", event => {
+  if (!drag || !event.isPrimary) return;
+  if (!drag.moved) {
+    const bounds = canvas.getBoundingClientRect();
+    const x = event.clientX-bounds.left, y = event.clientY-bounds.top;
+    let best, distance = 10;
+    for (let i = projected.length-1; i >= 0; i--) {
+      const point = projected[i];
+      const next = Math.hypot(point.x-x,point.y-y);
+      if (next < distance) {
+        best = point.paper;
+        distance = next;
+      }
+    }
+    selectPaper(best);
+  }
+  drag = undefined;
+});
+if (currentView === "map") {
+  setMode("2d");
+  update();
+}
+</script>
+<script>
+<!-- PAPER_ANALYTICS_SCRIPT -->
+</script>
+</body>
+</html>
