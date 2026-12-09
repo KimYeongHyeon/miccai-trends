@@ -485,14 +485,14 @@ main { flex:1; min-width:0; padding:24px 0 36px }
 
 :root { --paper:#f9f9ff; --tint:#eef2ff }
 .remix-flow-header { align-items:center; gap:12px 24px; padding-bottom:16px }
-.remix-flow-header .subtle { margin-top:4px; font:14px/1.5 system-ui,sans-serif }
 .remix-flow-filters,.remix-section-title,.remix-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px 12px }
 .remix-flow-filters,.remix-section-title { flex-wrap:wrap }
 .remix-pill { padding:5px 12px; background:#dbe7ff; color:#103976; border-radius:20px; font-size:13px }
 .remix-flow-filters button { min-height:32px; border-radius:16px; font-size:12px }
-.remix-trend,.remix-paradigms,.remix-cross { display:grid; gap:14px }
+#flow-view { gap:28px }
+.remix-trend,.remix-paradigms,.remix-cross { display:grid; gap:18px }
 .remix-paradigms { grid-template-columns:repeat(2,minmax(0,1fr)) }
-#flow-view .remix-paradigm { align-content:start; display:grid; text-align:left; gap:6px; color:var(--ink); background:white; border-radius:12px; padding:14px 18px 11px }
+#flow-view .remix-paradigm { align-content:start; display:grid; text-align:left; gap:10px; color:var(--ink); background:white; border-radius:10px; padding:16px 20px 12px }
 #flow-view .remix-paradigm:is(:hover,[aria-pressed=true]) { border-color:var(--paradigm-color); }
 #flow-view .remix-paradigm[aria-pressed=true] { background:#f3f6ff; outline:1px solid var(--paradigm-color); outline-offset:-2px }
 #flow-view .remix-paradigm:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
@@ -503,17 +503,25 @@ main { flex:1; min-width:0; padding:24px 0 36px }
 .remix-card-metric { display:grid; justify-items:end; text-align:right; min-width:min(30%,112px) }
 .remix-card-metric strong { color:var(--paradigm-color); font-size:22px; line-height:1.15; font-variant-numeric:tabular-nums }
 .remix-card-metric small { font-size:11px; white-space:nowrap }
-.remix-cross { grid-template-columns:minmax(0,7fr) minmax(0,5fr); align-items:stretch }
-#flow-view :is(.remix-cross > .panel, .remix-topics) { border-radius:12px; padding:16px 20px }
+.remix-cross { grid-template-columns:minmax(0,7fr) minmax(0,5fr); align-items:start }
+#flow-view :is(.remix-cross > .panel, .remix-topics) { border-radius:10px; padding:20px 22px }
 .remix-cross .panel > .subtle,.remix-topics .subtle { margin:5px 0 8px }
-.remix-cross-table { border-collapse:separate; border-spacing:3px; width:100% }
+.remix-cross-table { border-collapse:separate; border-spacing:4px; width:100%; margin-top:8px }
 .remix-cross-table :is(th,td) { padding:0 3px; border:0 }
 .remix-cross-table thead th { background:transparent; text-align:center }
 .remix-cross-table th:first-child { text-align:left }
 .remix-cross-table .matrix-cell { min-width:48px; min-height:36px; border:0; border-radius:6px }
 .remix-cross-table .matrix-cell[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:1px }
-.remix-cross aside .segment-control { margin-bottom:10px }
-.remix-cross aside > .primary,.remix-topics > .action { margin-top:10px }
+.remix-summary .segment-control { margin-bottom:16px; padding-bottom:10px; border-bottom:1px solid var(--line) }
+.remix-summary .segment-control button { padding-inline:12px }
+.remix-summary-counts { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:10px; margin:15px 0 18px }
+.remix-summary-counts dt { color:var(--muted); font-size:12px; line-height:1.4; word-break:keep-all }
+.remix-summary-counts dd { margin:4px 0 0; font-size:clamp(16px,1.5vw,22px); font-weight:700; font-variant-numeric:tabular-nums; white-space:nowrap }
+.remix-summary .analytic-list { gap:0; border-top:1px solid var(--line) }
+.remix-summary .analytic-list li { padding:9px 0 }
+.remix-summary .analytic-list li:last-child { padding-bottom:0; border-bottom:0 }
+.remix-summary .analytic-list li > span { min-width:0; overflow-wrap:anywhere }
+.remix-topics > .action { margin-top:10px }
 .remix-topics .data-table { margin-top:4px; }
 #explore-view .dashboard-heading { margin-bottom:16px }
 #explore-view .analytic-layout { grid-template-columns:minmax(0,296px) minmax(0,1fr); align-items:start }
@@ -530,6 +538,7 @@ main { flex:1; min-width:0; padding:24px 0 36px }
   #map-view .layout { gap:12px }
 }
 @media (max-width:580px) {
+  #flow-view { gap:22px }
   .remix-paradigms { grid-template-columns:minmax(0,1fr) }
   #flow-view .remix-paradigm,#flow-view :is(.remix-cross > .panel, .remix-topics) { padding-inline:12px }
   .remix-card-metric small { white-space:normal }
@@ -551,7 +560,7 @@ main { flex:1; min-width:0; padding:24px 0 36px }
       <a href="?view=explore" data-view-link="explore">기법 탐색</a>
       <a href="?view=distribution" data-view-link="distribution">기법 분포</a>
       <a href="./literature-clusters.html">문헌 묶음</a>
-      <a href="?view=criteria" data-view-link="criteria" id="criteria-link">집계 기준</a>
+      <a href="?view=criteria" data-view-link="criteria">집계 기준</a>
     </nav>
     <strong>2021–2026</strong>
 </div></header>
@@ -616,12 +625,6 @@ main { flex:1; min-width:0; padding:24px 0 36px }
     </aside>
   </div>
   </section>
-  <details class="panel" id="map-method"><summary>군집과 표시 기준</summary>
-    <p>기존 MICCAI 연구 동향 자료에 수록된 2021–2026년 논문을 사용합니다. 과제 필터는 기존 핵심 과제 태그를 사용합니다. 기법은 논문 단위로 표시하므로 과제와 기법의 연결은 근거 문장에서 확인할 수 있습니다.</p>
-    <p>제목과 저자 초록에서 제안·사용을 나타내는 문장을 규칙으로 찾아 기법 후보를 추출했습니다. 제목 일치, 초록, 본문 대체 텍스트를 구별해 표시합니다. 자료가 부족하거나 규칙에 맞는 근거가 없는 경우에는 미확인으로 표시합니다.</p>
-    <p>제목, 방법을 설명한 문장과 추출 기법을 TF-IDF 벡터로 만들고 K-means로 10개 탐색 군집을 나눴습니다. UMAP으로 계산한 같은 3차원 좌표를 2D에서는 앞의 두 축으로 봅니다. 군집의 20% 이상에서 같은 기법 근거가 잡힌 경우 범례에 그 기법을 표시합니다. 나머지 군집은 범례에서 대표 기법 미확인으로 묶어 봅니다. 이 묶음은 여러 기법으로 나뉘며, 개별 논문의 기법 근거 미확인과 별개의 표시입니다. 위치와 군집은 현재 자료에서의 탐색용 요약이며 축에는 물리적 단위가 없습니다.</p>
-    <p>기법을 선택하면 지도 좌표에 하위 기법별 색과 이름을 표시합니다. 한 논문에서 여러 하위 기법이 잡힌 경우 점에 여러 색을 나눠 쓰며, 하위 기법 편수는 중복될 수 있습니다. 회색은 상위 기법 근거만 확인된 논문입니다.</p>
-  </details>
 </main>
 <footer class="site-footer"><div><span>MICCAI Trends · 2021–2026</span><a href="?view=criteria">집계 기준</a><a href="./index.html?legacy=1#method" id="archive-link">기존 자료 내려받기 (ZIP)</a></div></footer>
 <script type="application/json" id="map-data"><!-- PAPER_MAP_DATA --></script>

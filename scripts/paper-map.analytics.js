@@ -220,7 +220,7 @@ function renderFlow() {
     const active=[family?.label,...scope].filter(Boolean);
     const header=node("div","","remix-flow-header dashboard-heading");
     const intro=node("div");
-    intro.append(node("h1","연구 패러다임 트렌드 대시보드"),node("p","카드와 표를 선택해 기술, 모달리티, 연구 과제를 교차 탐색합니다.","subtle"));
+    intro.append(node("h1","연구 패러다임 트렌드 대시보드"));
     const filterBar=node("div","","remix-flow-filters");
     const status=node("span",`${active.join(" · ") || "전체"} (${fmt(matched.length)}편)`,"remix-pill");
     status.setAttribute("role","status");
@@ -269,7 +269,6 @@ function renderFlow() {
 
     const cross=node("div","","remix-cross");
     const matrix=panel("모달리티별 임상 과제 분포");
-    matrix.append(node("p","셀을 선택하면 오른쪽 요약과 하단 연구 묶음이 갱신됩니다.","subtle"));
     const taskIds=Object.keys(taskLabels);
     const modalityRows=modalities.map(id=>{
       const papers=cohort(familyPool,{modality:id});
@@ -296,6 +295,7 @@ function renderFlow() {
     }
     matrix.append(tableContainer(table),node("p","합계는 모달리티별 논문 수입니다. 여러 과제를 다룬 논문이 각 셀에 포함될 수 있습니다.","subtle"));
     const summary=panel(null,"aside");
+    summary.classList.add("remix-summary");
     const tabs=switcher([["summary","동향 요약"],["papers","논문과 근거"]],tab,value=>{state.tab=value;update(`tab-${value}`);},"선택 조건 상세");
     for(const button of tabs.children) button.dataset.flowKey=`tab-${button.dataset.value}`;
     summary.append(tabs);
@@ -304,7 +304,13 @@ function renderFlow() {
     const topMethods=methodPreview.map(name=>[name,count(matched,name)]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).slice(0,3);
     const detailMethods=new Set(family?.methods ?? topMethods.map(([name])=>name));
     if(tab==="summary") {
-      summary.append(node("h2",active.join(" · ") || "전체 논문 동향"),node("p",`전체 ${fmt(matched.length)}편 · 기법 근거 ${fmt(observed.length)}편 · ${recent}년 ${fmt(latest.length)}편`,"subtle"));
+      const totals=node("dl","","remix-summary-counts");
+      for(const [label,n] of [["선택 논문",matched.length],["기법 근거 확인",observed.length],[`${recent}년 논문`,latest.length]]) {
+        const metric=node("div");
+        metric.append(node("dt",label),node("dd",fmt(n)+"편"));
+        totals.append(metric);
+      }
+      summary.append(node("h2",active.join(" · ") || "전체 논문 동향"),totals);
       const list=node("ul","","analytic-list");
       for(const [name,n] of topMethods) {
         const item=node("li");
@@ -316,7 +322,6 @@ function renderFlow() {
       summary.append(node("h2","최근 논문과 기법 근거"),
         evidencePreview(observed.slice().sort((a,b)=>b.year-a.year),detailMethods,""));
     }
-    summary.append(link("선택 논문을 지도에서 보기 →","map",{task,modality,tech:family?.methods},null,true));
     cross.append(matrix,summary);
 
     const topics=panel("주요 연구 묶음");
@@ -748,14 +753,10 @@ function renderCriteria() {
   side.append(ratio,sources);
   const layout=node("div","","criteria-body");
   layout.append(main,side);
-  const mapRules=el("map-method");
-  mapRules.open=true;
-  wrapper.append(title,stages,layout,mapRules);
+  wrapper.append(title,stages,layout);
 }
 
 if(currentView==="flow")renderFlow();
 if(currentView==="explore")renderExplore();
 if(currentView==="distribution")renderDistribution();
 if(currentView==="criteria")renderCriteria();
-if(location.hash==="#map-method")el("map-method").open=true;
-el("criteria-link").addEventListener("click",()=>{el("map-method").open=true;});
