@@ -342,7 +342,7 @@ function renderFlow() {
       topics.append(tableContainer(list));
     } else topics.append(node("p","선택 조건의 연구 묶음이 없습니다.","subtle"));
     const literature=node("a","영상 분할 문헌 묶음 보기 →","action");
-    literature.href="./literature-clusters.html";
+    literature.href="./literature-clusters.html?mode=topics";
     topics.append(literature);
     wrapper.replaceChildren(header,trend,cross,topics);
     if(focusKey) wrapper.querySelector(`[data-flow-key="${focusKey}"]`)?.focus({preventScroll:true});
@@ -383,7 +383,13 @@ function evidencePreview(papers, selected, evidence) {
     const li=node("li");
     const a=node("a",`${paper.year} · ${paper.title}`);
     a.href=mapUrl("map",{task:"",evidence},paper.id);
-    li.append(a,node("span",candidate ? `${candidate} · ${paper.tags[candidate].source}` : paper.source,"subtle"));
+    li.append(a);
+    if(candidate) {
+      const {source,text}=paper.tags[candidate];
+      const details=node("details","","analytic-paper-evidence");
+      details.append(node("summary",`${candidate} · ${source} 근거`),node("blockquote",text));
+      li.append(details);
+    } else li.append(node("span",paper.source,"subtle"));
     list.append(li);
   }
   return shown.length ? list : node("p","현재 조건에 해당하는 근거가 없습니다.","subtle");
@@ -586,7 +592,7 @@ function renderDistribution() {
   const requestedTask=queryParams.get("task");
   const requestedMethod=queryParams.get("method");
   const states={year:data.years.map(String).includes(queryParams.get("year"))?queryParams.get("year"):"",metric:"share",axis:"",modality:"",evidence:"",
-    task:Object.hasOwn(data.tasks,requestedTask)?requestedTask:"segmentation",
+    task:requestedTask==="multi" || Object.hasOwn(data.tasks,requestedTask)?requestedTask:"",
     method:methodPreview.includes(requestedMethod)?requestedMethod:"Transformer"};
 
   function updateDistribution() {
@@ -618,9 +624,9 @@ function renderDistribution() {
       labelled("영상 종류",imageType),
       labelled("근거 범위",evidenceFilter),
       switcher([["share","비율"],["count","논문 수"]],states.metric,value=>{states.metric=value;updateDistribution();},"지표"));
-    const tasks=[...Object.entries(data.tasks),["multi","다중 과제"]];
+    const tasks=[["","전체 논문"],...Object.entries(data.tasks),["multi","다중 과제"]];
     const allRows=tasks.map(([id,label])=>{
-      const all=cohort(pool,{tasks:id==="multi"?[]:[id],multi:id==="multi"});
+      const all=id?cohort(pool,{tasks:id==="multi"?[]:[id],multi:id==="multi"}):pool;
       const observed=withEvidence(all,states.evidence);
       const cells=axes.map(name=>observed.filter(paper=>hasMethod(paper,name,states.evidence)));
       return {id,label,all,observed,cells};
@@ -690,7 +696,7 @@ function renderDistribution() {
     aside.classList.add("distribution-detail");
     const query={task:states.task==="multi"?"multi":states.task,method:states.method,modality:states.modality,evidence:states.evidence};
     aside.append(node("strong",`${fmt(papers.length)} / ${fmt(chosen.observed.length)}편 (${pct(papers.length,chosen.observed.length)})`),
-      node("p",`해당 과제 ${fmt(chosen.all.length)}편 · 근거 미확인 ${fmt(chosen.all.length-chosen.observed.length)}편`,"subtle"),
+      node("p",`선택 범위 ${fmt(chosen.all.length)}편 · 근거 미확인 ${fmt(chosen.all.length-chosen.observed.length)}편`,"subtle"),
       link("6개년 추이 보기 →","explore",query),
       link(`논문 ${fmt(papers.length)}편 지도 보기 →`,"map",{...query,year:states.year},null,true),
       evidencePreview(papers,[states.method],states.evidence));

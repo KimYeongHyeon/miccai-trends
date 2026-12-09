@@ -3,10 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>영상 분할 연구 주제 · MICCAI Trends</title>
-  <meta name="description" content="MICCAI 영상 분할 논문을 연구 주제별로 살펴보고 대표 논문과 원문을 확인합니다.">
-  <meta property="og:title" content="영상 분할 연구 주제 · MICCAI Trends">
-  <meta property="og:description" content="영상 분할 논문의 주제별 분포와 대표 논문">
+  <title>MICCAI 문헌 탐색 · MICCAI Trends</title>
+  <meta name="description" content="MICCAI 전체 논문을 연구 과제와 분야로 탐색하고 저자 초록을 확인합니다.">
+  <meta property="og:title" content="MICCAI 문헌 탐색 · MICCAI Trends">
+  <meta property="og:description" content="MICCAI 전체 논문 검색과 영상 분할 연구 주제">
   <meta property="og:type" content="website">
   <style>
     :root { color-scheme:light; --paper:#f9f9ff; --ink:#141b2b; --muted:#434655; --line:#c3c6d7; --accent:#004ac6; --tint:#eef1fc; --width:1216px; --gutter:24px; --numerals:ui-monospace,SFMono-Regular,Menlo,monospace }
@@ -89,6 +89,23 @@
       .chart-top,#topic-detail { padding-inline:10px; }
       .chart-list { padding-inline:6px }
     }
+    .literature-views { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px }
+    .literature-views a { padding:7px 12px; border:1px solid var(--line); border-radius:5px; text-decoration:none; background:white }
+    .literature-views [aria-current=page] { color:white; background:var(--accent); border-color:var(--accent) }
+    .catalog-controls { display:flex; flex-wrap:wrap; align-items:end; gap:10px 16px; padding:14px 16px }
+    .catalog-controls label { display:grid; gap:3px; font-size:13px; min-width:0; max-width:100% }
+    .catalog-controls label:last-child { flex:1 1 200px }
+    .catalog-controls :is(select,input),.catalog-pager button { min-height:38px; max-width:100%; color:inherit; font:inherit; border:1px solid var(--line); border-radius:5px; background:white; padding:5px 8px }
+    .catalog-controls select { min-width:0 }
+    .catalog-results { margin:0; padding:8px 16px; background:var(--tint) }
+    .catalog-panel > #catalog-list > .papers { margin:0; padding:0 16px }
+    .catalog-panel .papers li { padding:10px 0 }
+    .catalog-panel .papers li > a { font-size:15px; font-weight:620 }
+    .catalog-pager { display:flex; gap:12px; flex-wrap:wrap; align-items:center; justify-content:center; padding:12px }
+    .catalog-pager button:not(:disabled) { cursor:pointer }
+    .paper-evidence { margin:5px 0 1px }
+    .paper-evidence blockquote { border-left:2px solid var(--line); margin:4px 0 6px; padding-left:9px; overflow-wrap:anywhere }
+    .paper-evidence p { margin:3px 0 }
   </style>
 <style id="gesso-text-wrap">h1,h2,h3{text-wrap:balance}p,li,figcaption,blockquote{text-wrap:pretty}</style>
 <style id="gesso-font-smoothing">html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}</style>
@@ -108,8 +125,26 @@
     <span class="period">2021–2026</span>
   </div></header>
   <main id="main">
-    <div class="page-heading"><h1>영상 분할 연구 주제</h1><p id="coverage" class="muted"></p></div>
-    <div class="dashboard">
+    <div class="page-heading"><h1 id="view-title">MICCAI 문헌 탐색</h1><p id="coverage" class="muted"></p></div>
+    <nav class="literature-views" aria-label="문헌 보기">
+      <a id="catalog-link" href="./literature-clusters.html">전체 논문</a>
+      <a id="topics-link" href="?mode=topics">영상 분할 연구 주제</a>
+    </nav>
+    <section id="catalog" class="catalog-panel" aria-label="MICCAI 논문 목록" hidden>
+      <div class="catalog-controls">
+        <label>연구 분야 <select id="catalog-task"></select></label>
+        <label>연도 <select id="catalog-year"></select></label>
+        <label>논문 제목 또는 기법 검색 <input id="catalog-search" type="search" placeholder="예: Mamba, MRI"></label>
+      </div>
+      <p id="catalog-results" class="catalog-results muted" role="status"></p>
+      <div id="catalog-list" class="panel"></div>
+      <div class="catalog-pager">
+        <button type="button" id="catalog-prev">이전</button>
+        <span id="catalog-page"></span>
+        <button type="button" id="catalog-next">다음</button>
+      </div>
+    </section>
+    <div class="dashboard" id="topic-view" hidden>
       <section class="panel" aria-labelledby="chart-title">
         <div class="chart-top">
           <h2 id="chart-title">주제별 논문 수</h2>
@@ -123,8 +158,8 @@
     <noscript><p>주제를 탐색하려면 JavaScript를 켜거나 논문 목록 CSV를 열어 주세요.</p></noscript>
   </main>
   <footer class="footer"><div class="footer-inner">
-    <details><summary>문헌 묶음 기준</summary><p>MICCAI 2021–2026 영상 분할 논문 가운데 저자 초록이 없는 19편을 제외했습니다. 제목과 초록이 유사한 논문을 함께 읽을 수 있도록 주제별로 묶었습니다.</p></details>
-    <a href="./literature-clusters.csv" download>논문 목록 CSV</a>
+    <details id="topic-criteria" hidden><summary>문헌 묶음 기준</summary><p>MICCAI 2021–2026 영상 분할 논문 가운데 저자 초록이 없는 19편을 제외했습니다. 제목과 초록이 유사한 논문을 함께 읽을 수 있도록 주제별로 묶었습니다.</p></details>
+    <a id="topic-csv" href="./literature-clusters.csv" download hidden>영상 분할 주제 목록 CSV</a>
   </div></footer>
   <script type="application/json" id="literature-data"><!-- LITERATURE_DATA --></script>
   <script>
@@ -134,6 +169,17 @@
   const format = n => n.toLocaleString("ko-KR");
   const groups = new Map(data.groups.map(group => [group.id,group]));
   const papers = new Map(data.papers.map(paper => [paper.id,paper]));
+  const catalog = data.catalog;
+  const catalogPapers = new Map(catalog.papers.map(paper => [paper.id,paper]));
+  const params=new URLSearchParams(location.search);
+  const catalogMethod=params.get("method") ?? "";
+  const topicMode=params.get("mode")==="topics" || params.has("group");
+  el(topicMode?"topics-link":"catalog-link").setAttribute("aria-current","page");
+  el("catalog").hidden=topicMode;
+  el("topic-view").hidden=!topicMode;
+  el("topic-criteria").hidden=!topicMode;
+  el("topic-csv").hidden=!topicMode;
+  el("view-title").textContent=topicMode?"영상 분할 연구 주제":"MICCAI 문헌 탐색";
   const largest = Math.max(...data.groups.map(group => group.n));
   const groupFromUrl = Number(new URLSearchParams(location.search).get("group"));
   let selected = groups.has(groupFromUrl) ? groupFromUrl : data.groups[0].id;
@@ -149,8 +195,10 @@
     button.setAttribute("aria-expanded",String(!open));
     el("site-menu").classList.toggle("is-open",!open);
   };
-  el("coverage").textContent = `MICCAI 전체 4,875편 중 영상 분할은 1,109편입니다. 저자 초록이 있는 ${format(data.papers.length)}편을 ${data.groups.length}개 주제로 묶었습니다.`;
-  function paperList(rows) {
+  el("coverage").textContent = topicMode
+    ? `영상 분할 ${format(catalog.papers.filter(p=>p.tasks.includes("segmentation")).length)}편 중 저자 초록이 있는 ${format(data.papers.length)}편 · ${data.groups.length}개 주제`
+    : `MICCAI ${catalog.years[0]}–${catalog.years.at(-1)} 전체 ${format(catalog.papers.length)}편`;
+  function paperList(rows, showEvidence=false) {
     const list = node("ul","","papers");
     for (const paper of rows) {
       const item = node("li");
@@ -158,7 +206,25 @@
       source.href = paper.url;
       source.target = "_blank";
       source.rel = "noopener noreferrer";
-      item.append(source,node("small",String(paper.year)));
+      const record=catalogPapers.get(paper.id);
+      const tags=(record?.tasks ?? []).map(key=>catalog.tasks[key]);
+      item.append(source,node("small",[paper.year,...tags].join(" · ")));
+      if(showEvidence && record) {
+        const selectedQuote=topicMode?record.topicEvidence:null;
+        const matches=record.techniqueEvidence.filter(([, ,names])=>!catalogMethod || names.includes(catalogMethod));
+        const method=matches.find(([source])=>source==="저자 초록") ?? matches[0];
+        const evidence=selectedQuote?.[0] ?? method?.[1] ?? record.abstractExcerpt;
+        if(evidence) {
+          const details=node("details","","paper-evidence");
+          const label=selectedQuote?"주제 근거 · 저자 초록":method
+            ? `${catalogMethod || method[2].at(-1)} · ${method[0]} 근거` : "저자 초록 발췌";
+          const quote=node("blockquote",evidence);
+          quote.lang="en";
+          details.append(node("summary",label),quote);
+          if(selectedQuote) { details.open=true;details.append(node("p",selectedQuote[1])); }
+          item.append(details);
+        } else item.append(node("small","저자 초록은 논문 원문에서 확인하세요."));
+      }
       list.append(item);
     }
     return list;
@@ -211,16 +277,74 @@
     const title = node("div","","topic-heading");
     title.append(node("h2",topic.name),node("strong",`${format(list.length)}편`));
     panel.append(title,node("h3",q ? "검색 결과" : "대표 논문"),
-      paperList(q ? list.slice(0,3) : topic.representatives.slice(0,3).map(id=>papers.get(id))));
+      paperList(q ? list.slice(0,3) : topic.representatives.slice(0,3).map(id=>papers.get(id)),true));
     const details = node("details","","open-papers");
     details.append(node("summary",`논문 ${format(list.length)}편 모두 보기`));
     details.ontoggle = () => {
-      if (details.open && details.childElementCount === 1) details.append(paperList(list));
+      if (details.open && details.childElementCount === 1) details.append(paperList(list,true));
     };
     panel.append(details);
   }
-  el("search").addEventListener("input",render);
-  render();
+  function catalogOption(parent,value,label) {
+    const option=node("option",label);
+    option.value=value;
+    parent.append(option);
+  }
+
+  function initCatalog() {
+    const task=el("catalog-task"),year=el("catalog-year"),search=el("catalog-search");
+    catalogOption(task,"","모든 연구 분야");
+    catalogOption(task,"non-segmentation","영상 분할 제외");
+    catalogOption(task,"multi","다중 과제");
+    for(const [label,entries] of [["연구 과제",catalog.tasks],["기술 주제",catalog.categories.technique],["임상 분야",catalog.categories.clinical]]) {
+      const group=node("optgroup");
+      group.label=label;
+      for(const [value,name] of Object.entries(entries)) catalogOption(group,value,name);
+      task.append(group);
+    }
+    task.value=[...task.options].some(option=>option.value===params.get("task"))?params.get("task"):"";
+    catalogOption(year,"","전체 연도");
+    for(const value of catalog.years.slice().reverse()) catalogOption(year,String(value),String(value));
+    if(catalog.years.map(String).includes(params.get("year"))) year.value=params.get("year");
+    search.value=params.get("q") ?? "";
+    if(catalogMethod) {
+      el("coverage").append(document.createTextNode(` · 기법 필터 ${catalogMethod} `));
+      const clear=node("a","기법 필터 해제");
+      clear.href="./literature-clusters.html";
+      el("coverage").append(clear);
+    }
+    const pageSize=20;
+    let page=0;
+
+    function show() {
+      const terms=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+      const filtered=catalog.papers.filter(paper=>{
+        if(year.value && paper.year!==Number(year.value)) return false;
+        if(task.value==="non-segmentation" && paper.tasks.includes("segmentation")) return false;
+        if(task.value==="multi" && paper.tasks.length<2) return false;
+        if(task.value && !["non-segmentation","multi"].includes(task.value) && !paper.tasks.includes(task.value) && !paper.categories.includes(task.value)) return false;
+        const names=paper.techniqueEvidence.flatMap(([, ,matches])=>matches);
+        if(catalogMethod && !names.includes(catalogMethod)) return false;
+        const text=[paper.title,...names].join(" ").toLocaleLowerCase();
+        return terms.every(term=>text.includes(term));
+      });
+      const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
+      el("catalog-results").textContent=filtered.length?`검색 결과 ${format(filtered.length)}편`:"현재 조건에 해당하는 논문이 없습니다.";
+      el("catalog-list").replaceChildren(paperList(filtered.slice(page*pageSize,(page+1)*pageSize),true));
+      el("catalog-page").textContent=filtered.length?`${page+1} / ${totalPages} 페이지`:"";
+      el("catalog-prev").disabled=page===0;
+      el("catalog-next").disabled=page+1>=totalPages;
+    }
+    for(const control of [task,year,search]) control.oninput=()=>{page=0;show();};
+    el("catalog-prev").onclick=()=>{page--;show();};
+    el("catalog-next").onclick=()=>{page++;show();};
+    show();
+  }
+
+  if(topicMode) {
+    el("search").addEventListener("input",render);
+    render();
+  } else initCatalog();
   </script>
 </body>
 </html>
