@@ -208,6 +208,9 @@
       source.rel = "noopener noreferrer";
       const record=catalogPapers.get(paper.id);
       const tags=(record?.tasks ?? []).map(key=>catalog.tasks[key]);
+      if(record && !tags.length && !topicMode) {
+        tags.push(...record.categories.map(key=>catalog.categories.clinical[key]).filter(Boolean).slice(0,2));
+      }
       item.append(source,node("small",[paper.year,...tags].join(" · ")));
       if(showEvidence && record) {
         const selectedQuote=topicMode?record.topicEvidence:null;
@@ -313,12 +316,13 @@
       clear.href="./literature-clusters.html";
       el("coverage").append(clear);
     }
+    const ordered=catalog.papers.slice().sort((a,b)=>b.year-a.year || a.title.localeCompare(b.title,"en"));
     const pageSize=20;
     let page=0;
 
     function show() {
       const terms=search.value.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
-      const filtered=catalog.papers.filter(paper=>{
+      const filtered=ordered.filter(paper=>{
         if(year.value && paper.year!==Number(year.value)) return false;
         if(task.value==="non-segmentation" && paper.tasks.includes("segmentation")) return false;
         if(task.value==="multi" && paper.tasks.length<2) return false;
@@ -329,7 +333,7 @@
         return terms.every(term=>text.includes(term));
       });
       const totalPages=Math.max(1,Math.ceil(filtered.length/pageSize));
-      el("catalog-results").textContent=filtered.length?`검색 결과 ${format(filtered.length)}편`:"현재 조건에 해당하는 논문이 없습니다.";
+      el("catalog-results").textContent=filtered.length?`검색 결과 ${format(filtered.length)}편 · 최신 연도순`:"현재 조건에 해당하는 논문이 없습니다.";
       el("catalog-list").replaceChildren(paperList(filtered.slice(page*pageSize,(page+1)*pageSize),true));
       el("catalog-page").textContent=filtered.length?`${page+1} / ${totalPages} 페이지`:"";
       el("catalog-prev").disabled=page===0;
