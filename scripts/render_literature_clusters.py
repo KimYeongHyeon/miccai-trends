@@ -55,15 +55,16 @@ def main():
         assert group["n"] == counts[i]
         assert all(papers[id]["group"] == i for id in group["representatives"])
         group["name"] = GROUP_NAMES[i - 1]
-        del group["examples_at_boundary"]
+        for field in ("examples_at_boundary", "previous_unassigned", "boundary"):
+            del group[field]
 
     source = (ROOT / "scripts/literature-clusters.template.html").read_text()
     marker = "<!-- LITERATURE_DATA -->"
     assert source.count(marker) == 1
+    data["papers"] = [{key: p[key] for key in ("id", "title", "year", "url", "group")} for p in papers.values()]
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
     (ROOT / "literature-clusters.html").write_text(source.replace(marker, payload))
-    columns = ("id", "title", "year", "url", "group", "group_name", "previous_unassigned",
-               "boundary", "alternative_group")
+    columns = ("id", "title", "year", "url", "group", "group_name")
     with (ROOT / "literature-clusters.csv").open("w", encoding="utf-8-sig", newline="") as stream:
         writer = csv.DictWriter(stream, fieldnames=columns, lineterminator="\n")
         writer.writeheader()

@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MICCAI Trends · 의료영상 AI 기술 흐름</title>
+<meta name="description" content="MICCAI 2021–2026의 연구 과제, 기법 추이와 논문 근거를 탐색하는 대시보드.">
+<meta property="og:title" content="MICCAI Trends">
+<meta property="og:description" content="의료영상 AI 연구 동향과 논문">
+<meta property="og:type" content="website">
 <style>
 :root { color-scheme: light; --ink:#141b2b; --muted:#49566d; --line:#d3dcef; --accent:#004ac6; --paper:#f9f9ff; }
 * { box-sizing:border-box }
@@ -153,25 +157,403 @@ details p { margin-top:8px; max-width:95ch }
 button:disabled,select:disabled { cursor:default; opacity:.55 }
 @media (max-width:850px) { .layout { grid-template-columns:1fr } #chart { height:55vw } .switch { margin-left:0 } }
 @media (max-width:520px) { main,header div { width:calc(100% - 24px) } .controls label { max-width:100% } .controls select { max-width:280px } }
+
+:root {
+  --ink:#141b2b; --muted:#434655; --line:#c3c6d7; --accent:#004ac6;
+  --paper:#f6f6fc; --tint:#eef1fc; --page-width:1216px; --gutter:24px;
+  --dashboard-mono:ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+body { min-height:100vh; display:flex; flex-direction:column; font:16px/1.5 system-ui,sans-serif }
+header { position:sticky; top:0; z-index:4 }
+header div,main,.site-footer div { width:min(var(--page-width),calc(100% - var(--gutter)*2)) }
+header div { gap:0 24px; padding:0; min-height:56px }
+header div > a { min-height:44px; display:flex; align-items:center }
+header nav { gap:0 22px }
+header nav a { min-height:56px; display:flex; align-items:center; padding:0 0 2px; white-space:nowrap }
+header strong { font:12px/1.5 var(--dashboard-mono); background:var(--tint) }
+main { flex:1; min-width:0; padding:24px 0 36px }
+.site-footer { margin-top:auto }
+.skip-link { position:fixed; top:10px; left:10px; transform:translateY(-180%); z-index:6; padding:10px; background:white }
+.skip-link:focus { transform:none }
+.nav-toggle { display:none }
+.panel { border-radius:4px; border-color:var(--line) }
+.dashboard-heading,.flow-header {
+  display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap;
+  gap:5px 16px; padding:0 0 10px; border-bottom:1px solid var(--line)
+}
+.flow-header .dashboard-heading { flex:1; border:0; padding:0; justify-content:flex-start }
+.dashboard-heading h1,.flow-header h1 { font-size:clamp(20px,2.05vw,25px); font-weight:700; margin:0; letter-spacing:-.02em }
+.dashboard-heading .subtle { font:12px/1.6 var(--dashboard-mono); color:var(--muted) }
+.analytics { gap:16px }
+.analytics .panel { padding:15px 16px; min-inline-size:0 }
+.analytics h2 { font-size:16px; line-height:1.38 }
+.analytics h3 { font-size:15px }
+.analytics .memo { margin:10px -16px -15px; padding:8px 16px }
+.analytics select,.analytics input:not([type=checkbox]) { border-radius:4px; font-size:13px; min-height:34px }
+.statcards { gap:12px }
+.statcards .statcard { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 15px }
+.statcards strong { color:var(--ink); font:650 17px/1.4 var(--dashboard-mono); white-space:nowrap }
+.statcards .subtle { font-size:12px }
+.flow-eras { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin:8px 0 4px }
+.flow-era {display:flex; justify-content:space-between; flex-wrap:wrap; gap:3px 10px; padding:4px 8px; background:var(--tint); color:var(--ink); font:11px/1.6 var(--dashboard-mono)}
+.flow-era:nth-child(2) { color:#0041aa; background:#eaf0ff }
+.flow-era:nth-child(3) { color:#00574e; background:#e3f6f1; border-color:#bcddd5 }
+.cards { gap:12px }
+.cards a { background:white; min-width:0 }
+.chart-legend { margin:8px 0; gap:5px 13px; font:11px/1.65 var(--dashboard-mono) }
+.svg-chart { min-height:0; max-height:355px }
+#explore-view { gap:0 }
+#explore-view .dashboard-heading { margin-bottom:0 }
+.analytic-layout { gap:24px; grid-template-columns:minmax(0,264px) minmax(0,1fr); }
+.analytic-layout > div { gap:14px; padding-top:16px }
+.analytics .analytic-filters { min-width:0; min-inline-size:0; background:transparent; border:0; border-right:1px solid var(--line); border-radius:0; padding:16px 18px 4px 0; }
+.analytic-filters :is(fieldset,details) { min-inline-size:0; max-inline-size:100%; }
+.analytic-filters :is(select,.filter-select,.technique-query) { display:block; width:100%; min-width:0; max-width:100%; }
+.analytic-filters select { text-overflow:ellipsis; }
+.analytic-filters fieldset legend { display:block; width:100%; padding:0; margin-bottom:5px; font-weight:630 }
+.analytic-filters label { min-width:0; overflow-wrap:anywhere; min-height:27px; align-items:center; }
+.analytic-filters label:has(input:checked) { color:#173b78; background:var(--tint); border-radius:3px; }
+.analytic-filters input[type=checkbox] { flex:none; margin:3px 5px; width:14px; height:14px }
+.analytic-filters details { margin:0; padding-top:6px; border-color:var(--line) }
+.analytic-filters details summary { padding-block:4px; }
+.analytic-filters .method-choice,.analytic-filters .filter-tree { max-block-size:380px; overflow:auto }
+.explore-options > summary { font-weight:680 }
+.explore-options fieldset + fieldset { margin-top:12px }
+.explore-conditions { display:flex; gap:9px; flex-wrap:wrap; align-items:center; min-inline-size:0 }
+.condition-chips { display:flex; flex-wrap:wrap; gap:5px; min-width:0 }
+.condition-chip { min-height:26px; padding:2px 8px; color:#124181; background:var(--tint); font-size:12px; max-width:100%; overflow-wrap:anywhere }
+.insight-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+.analytic-controls { min-width:0 }
+.analytic-controls label { min-width:0 }
+.analytic-controls select { max-inline-size:min(100%,220px); min-inline-size:0 }
+.distribution-layout { grid-template-columns:minmax(0,1fr) minmax(0,285px); gap:24px }
+.matrix-header { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 8px; margin-bottom:8px }
+.matrix-legend { display:flex; flex-wrap:wrap; gap:5px; font:11px/1.5 var(--dashboard-mono) }
+.matrix-swatch { display:inline-block; width:11px; height:11px; border:1px solid var(--line); margin-inline-end:3px; vertical-align:middle }
+.data-table :is(th,td) { padding:5px 7px; font-size:12px; white-space:normal }
+.data-table thead th { background:var(--tint); }
+.data-table .matrix-cell { min-width:50px; min-height:32px; font-family:var(--dashboard-mono); }
+.matrix-cell[aria-pressed=true] { outline-offset:0; }
+.distribution-layout aside > strong { display:block; font-size:22px; margin-top:10px; font-variant-numeric:tabular-nums }
+.distribution-layout aside .action { display:flex; justify-content:center; }
+.table-wrap { max-width:100%; overflow:auto }
+.criteria-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
+.criteria-grid .panel p { margin-top:5px }
+.criteria-body { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:18px }
+.criteria-body aside { display:grid; align-content:start; gap:12px }
+.criteria-body aside p + p { margin-top:8px }
+@media (max-width:980px) {
+  :root { --gutter:18px }
+  header div { gap:0 16px }
+  header nav { gap:0 13px }
+  .analytic-layout { grid-template-columns:minmax(0,224px) minmax(0,1fr); gap:15px }
+  .analytics .analytic-filters { padding-right:12px }
+  .distribution-layout { grid-template-columns:minmax(0,1fr); gap:12px }
+  .distribution-detail { max-width:100% }
+}
+@media (max-width:720px) {
+  :root { --gutter:14px }
+  main { padding-top:14px; }
+  header div { min-height:52px; justify-content:space-between }
+  header nav { order:4; flex-basis:100%; display:none }
+  header nav.is-open { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); padding:3px 0 7px }
+  header nav a { min-width:0; min-height:44px; white-space:normal; padding:6px 4px; }
+  header strong { margin-left:0; order:1 }
+  .nav-toggle { display:inline-flex; align-items:center; justify-content:center; order:2; min-height:44px; }
+  .analytic-layout { grid-template-columns:minmax(0,1fr); gap:8px }
+  .analytics .analytic-filters { padding:10px 0; border-right:0; border-bottom:1px solid var(--line) }
+  .analytic-layout > div { padding-top:2px }
+  .analytics .panel { padding:10px 12px }
+  .analytics .memo { margin-inline:-12px; margin-bottom:-10px; padding-inline:12px }
+  .statcards,.criteria-grid { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .statcards .statcard { display:grid; gap:0 }
+  .cards,.flow-eras,.criteria-body,.insight-grid { grid-template-columns:minmax(0,1fr) }
+  .analytics :is(select,button,input:not([type=checkbox]),.action) { min-block-size:44px }
+  .analytics .filter-row { min-block-size:38px }
+  .analytics .matrix-cell { min-inline-size:55px; }
+  .analytics .svg-chart { min-height:156px; }
+}
+#map-view .heading {
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px 16px;
+  margin: 0 0 12px;
+  padding: 0 0 12px;
+  border-bottom: 1px solid var(--line);
+}
+
+#map-view .heading h1 { font-size: clamp(22px, 2.2vw, 28px); }
+#map-view .heading #summary { font-variant-numeric: tabular-nums; }
+
+#map-view .controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 8px;
+  margin: 0 0 16px;
+}
+
+#map-view .controls > label {
+  flex: 0 1 var(--filter-width, 108px);
+  min-inline-size: 0;
+  max-inline-size: 100%;
+}
+
+#map-view .controls > label:has(#task) { --filter-width: 140px; }
+#map-view .controls > label:has(#year) { --filter-width: 88px; }
+#map-view .controls > label:has(#modality) { --filter-width: 127px; }
+#map-view .controls > label:has(#method) { --filter-width: 152px; }
+#map-view .controls > label:has(#search) { flex: 1 1 153px; }
+
+#map-view .controls > label > :is(select, input[type=search]),
+#map-view .paper-control select {
+  appearance: auto;
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  max-inline-size: 100%;
+  min-block-size: 36px;
+  padding: 5px 8px;
+  border-radius: 6px;
+  color: var(--ink);
+  font-size: 13px;
+  text-overflow: ellipsis;
+}
+
+#map-view .controls .bridge-filter {
+  flex: 0 0 auto;
+  column-gap: 5px;
+  padding-inline: 4px;
+  color: var(--ink);
+}
+
+#map-view .switch {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 2px;
+  margin-inline-start: auto;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+#map-view .switch button {
+  min-inline-size: 36px;
+  min-block-size: 30px;
+  padding: 2px 7px;
+  border: 1px solid transparent;
+  background: transparent;
+  font-size: 13px;
+}
+
+#map-view .switch button[aria-pressed=true] {
+  background: white;
+  border-color: var(--line);
+  color: var(--accent);
+  font-weight: 700;
+}
+
+#map-view .layout {
+  grid-template-columns: minmax(0, 18fr) minmax(0, 7fr);
+  gap: 16px;
+  align-items: start;
+}
+
+#map-view .layout > * { min-inline-size: 0; }
+
+#map-view .chart-head {
+  min-block-size: 48px;
+  gap: 8px 12px;
+  padding: 9px 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+#map-view .chart-head h2 { font-size: 15px; }
+#map-view .toolbar { gap: 4px; }
+#map-view .toolbar button { min-inline-size: 32px; padding-inline: 7px; }
+
+#map-view #chart {
+  margin: 10px 11px 0;
+  min-block-size: 285px;
+  block-size: clamp(365px, 52vh, 490px);
+  border: 0;
+  background: #fff;
+}
+
+#map-view .focus-strip {
+  padding: 8px 14px;
+  border-bottom: 0;
+  background: transparent;
+}
+
+#map-view .legend {
+  gap: 4px 6px;
+  padding-block: 7px;
+}
+
+#map-view .plot-footer { margin-top: 3px; }
+
+#map-view .inspector {
+  align-content: start;
+  gap: 12px;
+  padding: 16px 18px;
+}
+
+#map-view .inspector h2 {
+  margin: 0;
+  padding-bottom: 9px;
+  border-bottom: 1px solid var(--line);
+  font-size: 15px;
+}
+
+#map-view .paper-control { min-inline-size: 0; }
+#map-view #details > * + * { margin-top: 10px; }
+#map-view #details h3 { font-size: 18px; line-height: 1.4; }
+
+#map-view #paper-source {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 36px;
+  padding: 5px 11px;
+  border-radius: 5px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 13px;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+#map-view #details .evidence {
+  margin-inline: 0;
+  padding: 10px 11px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--paper);
+}
+
+#map-view .techniques {
+  margin: 0;
+  padding: 0 14px 2px;
+  border: 0;
+  background: transparent;
+}
+
+#map-view .techniques > summary {
+  padding-block: 8px;
+  color: var(--accent);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 650;
+}
+
+#map-view .techniques .technique-heading { margin: 8px 0; }
+
+#map-view .techniques .tech-category {
+  max-block-size: 165px;
+  min-inline-size: 0;
+}
+
+@media (max-width: 920px) {
+  #map-view .layout { grid-template-columns: minmax(0, 1fr); }
+  #map-view #chart { block-size: clamp(320px, 56vw, 455px); }
+}
+
+@media (max-width: 600px) {
+  #map-view .controls > label:not(.bridge-filter) { flex: 1 1 134px; }
+  #map-view .controls > label:has(#search) { flex: 1 1 100%; }
+
+  #map-view :is(.controls select, .controls input[type=search], .toolbar button, .switch button, #paper-source) {
+    min-block-size: 44px;
+  }
+
+  #map-view #chart {
+    min-block-size: 250px;
+    block-size: 310px;
+    margin-inline: 6px;
+  }
+
+  #map-view .inspector { padding: 14px; }
+  #map-view .technique-heading { align-items: start; }
+  #map-view .technique-heading label { flex-wrap: wrap; max-inline-size: 100%; }
+  #map-view .technique-heading input { max-inline-size: 100%; }
+}
+
+:root { --paper:#f9f9ff; --tint:#eef2ff }
+.remix-flow-header { align-items:center; gap:12px 24px; padding-bottom:16px }
+.remix-flow-header .subtle { margin-top:4px; font:14px/1.5 system-ui,sans-serif }
+.remix-flow-filters,.remix-section-title,.remix-card-top { display:flex; align-items:center; justify-content:space-between; gap:8px 12px }
+.remix-flow-filters,.remix-section-title { flex-wrap:wrap }
+.remix-pill { padding:5px 12px; background:#dbe7ff; color:#103976; border-radius:20px; font-size:13px }
+.remix-flow-filters button { min-height:32px; border-radius:16px; font-size:12px }
+.remix-trend,.remix-paradigms,.remix-cross { display:grid; gap:14px }
+.remix-paradigms { grid-template-columns:repeat(2,minmax(0,1fr)) }
+#flow-view .remix-paradigm { align-content:start; display:grid; text-align:left; gap:6px; color:var(--ink); background:white; border-radius:12px; padding:14px 18px 11px }
+#flow-view .remix-paradigm:is(:hover,[aria-pressed=true]) { border-color:var(--paradigm-color); }
+#flow-view .remix-paradigm[aria-pressed=true] { background:#f3f6ff; outline:1px solid var(--paradigm-color); outline-offset:-2px }
+#flow-view .remix-paradigm:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.remix-card-top { align-items:start }
+.remix-card-title { display:flex; align-items:center; gap:8px; font-size:15px }
+.remix-card-title::before { content:""; background:var(--paradigm-color); width:9px; height:9px; border-radius:50%; flex:none }
+.remix-card-top p { margin-top:3px; font-size:12px }
+.remix-card-metric { display:grid; justify-items:end; text-align:right; min-width:min(30%,112px) }
+.remix-card-metric strong { color:var(--paradigm-color); font-size:22px; line-height:1.15; font-variant-numeric:tabular-nums }
+.remix-card-metric small { font-size:11px; white-space:nowrap }
+.remix-cross { grid-template-columns:minmax(0,7fr) minmax(0,5fr); align-items:stretch }
+#flow-view :is(.remix-cross > .panel, .remix-topics) { border-radius:12px; padding:16px 20px }
+.remix-cross .panel > .subtle,.remix-topics .subtle { margin:5px 0 8px }
+.remix-cross-table { border-collapse:separate; border-spacing:3px; width:100% }
+.remix-cross-table :is(th,td) { padding:0 3px; border:0 }
+.remix-cross-table thead th { background:transparent; text-align:center }
+.remix-cross-table th:first-child { text-align:left }
+.remix-cross-table .matrix-cell { min-width:48px; min-height:36px; border:0; border-radius:6px }
+.remix-cross-table .matrix-cell[aria-pressed=true] { outline:2px solid var(--accent); outline-offset:1px }
+.remix-cross aside .segment-control { margin-bottom:10px }
+.remix-cross aside > .primary,.remix-topics > .action { margin-top:10px }
+.remix-topics .data-table { margin-top:4px; }
+#explore-view .dashboard-heading { margin-bottom:16px }
+#explore-view .analytic-layout { grid-template-columns:minmax(0,296px) minmax(0,1fr); align-items:start }
+#explore-view .analytic-layout > div { padding-top:0; gap:16px }
+#explore-view .analytic-filters { background:white; border:1px solid var(--line); border-radius:8px; padding:16px 18px }
+#explore-view .explore-content .panel,#distribution-view .distribution-layout > .panel,#criteria-view .panel,#map-view :is(.inspector,#chart,.controls) { border-radius:8px }
+#map-view .layout { gap:24px }
+@media (max-width:1024px) {
+  #explore-view .analytic-layout { grid-template-columns:minmax(0,240px) minmax(0,1fr) }
+}
+@media (max-width:860px) {
+  .remix-cross { grid-template-columns:minmax(0,1fr) }
+  #explore-view .analytic-layout { grid-template-columns:minmax(0,1fr) }
+  #map-view .layout { gap:12px }
+}
+@media (max-width:580px) {
+  .remix-paradigms { grid-template-columns:minmax(0,1fr) }
+  #flow-view .remix-paradigm,#flow-view :is(.remix-cross > .panel, .remix-topics) { padding-inline:12px }
+  .remix-card-metric small { white-space:normal }
+}
 </style>
+<style id="gesso-text-wrap">h1,h2,h3{text-wrap:balance}p,li,figcaption,blockquote{text-wrap:pretty}</style>
+<style id="gesso-font-smoothing">html{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}</style>
 </head>
 <body>
+<a href="#main" class="skip-link">본문으로 건너뛰기</a>
 <header><div>
     <a href="?view=flow"><b>MICCAI Trends</b></a>
-    <nav aria-label="주요 메뉴">
-      <a href="?view=flow" data-view-link="flow">기술 흐름 개요</a>
+    <button type="button" class="nav-toggle" aria-controls="site-menu" aria-expanded="false">메뉴</button>
+    <nav id="site-menu" aria-label="주요 메뉴">
+      <a href="?view=flow" data-view-link="flow">트렌드 대시보드</a>
       <a href="?view=explore" data-view-link="explore">기법 탐색</a>
       <a href="?view=distribution" data-view-link="distribution">기법 분포</a>
       <a href="?view=map" data-view-link="map">논문 지도</a>
       <a href="./literature-clusters.html">문헌 묶음</a>
-      <a href="#map-method" id="criteria-link">집계 기준</a>
+      <a href="?view=criteria" data-view-link="criteria" id="criteria-link">집계 기준</a>
     </nav>
     <strong>2021–2026</strong>
 </div></header>
-<main>
-  <section id="flow-view" class="analytics" hidden aria-label="기술 흐름 개요"></section>
+<main id="main">
+  <section id="flow-view" class="analytics" hidden aria-label="트렌드 대시보드"></section>
   <section id="explore-view" class="analytics" hidden aria-label="기법 탐색"></section>
   <section id="distribution-view" class="analytics" hidden aria-label="기법 분포"></section>
+  <section id="criteria-view" class="analytics" hidden aria-label="집계 기준"></section>
   <section id="map-view" aria-label="논문 지도">
   <div class="heading"><h1>논문 지도</h1><p id="summary" class="subtle" aria-live="polite"></p></div>
   <div class="controls">
@@ -193,14 +575,6 @@ button:disabled,select:disabled { cursor:default; opacity:.55 }
       <div class="chart-head"><h2 id="chart-title">방법이 비슷한 논문의 분포</h2>
         <div class="toolbar"><button id="zoom-in">확대</button><button id="zoom-out">축소</button><button id="reset">보기 초기화</button></div>
       </div>
-      <section class="techniques" aria-labelledby="technique-heading">
-        <div class="technique-heading">
-          <h3 id="technique-heading">전체 기법 <span id="method-count" class="subtle"></span></h3>
-          <label>기법명 찾기<input id="technique-search" type="search" placeholder="예: nnU-Net, DDPM"></label>
-        </div>
-        <div id="technique-branches" class="branches"></div>
-        <p id="no-techniques" class="subtle" hidden>해당 이름의 기법이 없습니다.</p>
-      </section>
       <div id="method-focus" class="focus-strip" hidden>
         <strong id="method-focus-title"></strong>
         <button id="method-back" type="button"></button>
@@ -218,6 +592,16 @@ button:disabled,select:disabled { cursor:default; opacity:.55 }
         <p id="mixed-counts"></p><ul id="mixed-techniques"></ul>
       </details>
       <p id="hint" class="plot-footer subtle"></p>
+      <details class="techniques">
+        <summary>세부 기법 펼치기</summary>
+        <div class="technique-heading">
+          <h3 id="technique-heading">전체 기법 <span id="method-count" class="subtle"></span></h3>
+          <label>기법명 찾기<input id="technique-search" type="search" placeholder="예: nnU-Net, DDPM"></label>
+        </div>
+        <div id="technique-branches" class="branches"></div>
+        <p id="no-techniques" class="subtle" hidden>해당 이름의 기법이 없습니다.</p>
+      </details>
+
     </section>
     <aside class="panel inspector" aria-labelledby="inspector-title">
       <h2 id="inspector-title">논문과 근거</h2>
@@ -233,7 +617,7 @@ button:disabled,select:disabled { cursor:default; opacity:.55 }
     <p>기법을 선택하면 지도 좌표에 하위 기법별 색과 이름을 표시합니다. 한 논문에서 여러 하위 기법이 잡힌 경우 점에 여러 색을 나눠 쓰며, 하위 기법 편수는 중복될 수 있습니다. 회색은 상위 기법 근거만 확인된 논문입니다.</p>
   </details>
 </main>
-<footer class="site-footer"><div><span>MICCAI Trends · 2021–2026</span><a href="#map-method">집계 기준</a><a href="./index.html?legacy=1#method" id="archive-link">기존 자료 내려받기 (ZIP)</a></div></footer>
+<footer class="site-footer"><div><span>MICCAI Trends · 2021–2026</span><a href="?view=criteria">집계 기준</a><a href="./index.html?legacy=1#method" id="archive-link">기존 자료 내려받기 (ZIP)</a></div></footer>
 <script type="application/json" id="map-data"><!-- PAPER_MAP_DATA --></script>
 <script>
 "use strict";
@@ -241,13 +625,20 @@ const el = id => document.getElementById(id);
 const data = JSON.parse(el("map-data").textContent);
 const queryParams = new URLSearchParams(location.search);
 const requestedView = queryParams.get("view");
-const pages = {flow:"기술 흐름 개요",explore:"기법 탐색",distribution:"기법 분포",map:"논문 지도"};
+const pages = {flow:"트렌드 대시보드",explore:"기법 탐색",distribution:"기법 분포",map:"논문 지도",criteria:"집계 기준"};
 const currentView = Object.hasOwn(pages,requestedView) ? requestedView : "map";
 for (const view of Object.keys(pages)) {
   el(`${view}-view`).hidden = currentView !== view;
   if (currentView === view) document.querySelector(`[data-view-link="${view}"]`).setAttribute("aria-current","page");
 }
 document.title = `${pages[currentView]} · MICCAI Trends`;
+const menuButton=document.querySelector(".nav-toggle");
+menuButton.addEventListener("click",() => {
+  const open=menuButton.getAttribute("aria-expanded")==="true";
+  menuButton.setAttribute("aria-expanded",String(!open));
+  el("site-menu").classList.toggle("is-open",!open);
+});
+
 const palette = ["#1755c0","#aa4b06","#08785f","#7344a4","#bc3d67","#067c94","#566886","#706306","#a14736","#3c7e2e"];
 const number = new Intl.NumberFormat("ko");
 const mapEvidence = {abstract:"저자 초록",title:"제목",body:"본문 대체 텍스트"};

@@ -7,11 +7,10 @@ const recent = data.years.at(-1);
 const methodPreview = ["U-shaped Architecture","Transformer","Segment Anything",
   "Language / Vision-Language Model","Diffusion","Flow Matching","State Space Model","Agent",
   "Test-Time Adaptation","Federated Learning"];
-const commonLineages = methodPreview.slice(0,6);
 const fmt = n => number.format(n);
 const pct = (k,n) => n ? `${(100*k/n).toFixed(1)}%` : "—";
 const axisColor = i => palette[i % palette.length];
-const evidenceChoices = [["","제목·초록·대체 텍스트"],["abstract","저자 초록 근거"],["title","제목 근거"],["body","본문 대체 근거"]];
+const evidenceChoices = [["","모든 근거"],["abstract","저자 초록"],["title","논문 제목"],["body","본문 발췌"]];
 const evidenceNames = {abstract:"저자 초록",title:"제목",body:"본문 대체 텍스트"};
 
 function mapUrl(view,query = {},id = "") {
@@ -36,7 +35,7 @@ function panel(title,tag="section") {
 }
 
 function heading(title,description) {
-  const section=node("div");
+  const section=node("div","","dashboard-heading");
   section.append(node("h1",title),node("p",description,"subtle"));
   return section;
 }
@@ -56,12 +55,14 @@ function dropdown(entries,value,onChange) {
 }
 
 function switcher(entries,current,onChange,name) {
-  const div=node("div","","actions");
+  const div=node("div","","actions segment-control");
   div.setAttribute("role","group");
   div.setAttribute("aria-label",name);
   for (const [value,label] of entries) {
     const button=node("button",label);
     button.type="button";
+    button.dataset.control=name;
+    button.dataset.value=value;
     button.setAttribute("aria-pressed",String(value===current));
     button.onclick=() => onChange(value);
     div.append(button);
@@ -101,27 +102,43 @@ function svgElement(name,attributes={},label) {
   return element;
 }
 
-function drawSeries(series,labels,metric,choose,selectedYear) {
-  const width=850,height=246,left=46,right=20,top=15,bottom=35;
+function drawSeries(series,labels,metric,choose,selectedYear,mini=null) {
+  const width=mini?520:850,height=mini?112:246,left=mini?33:46,right=20,top=15,bottom=mini?20:35;
+  const color=i=>mini?.color ?? axisColor(i);
   const values=series.flatMap(item => item.values.filter(Number.isFinite));
   const peak=Math.max(0,...values);
   const unit=peak>=50 ? 10 : peak>=10 ? 5 : peak>=3 ? 1 : metric==="share" ? .5 : 1;
-  const max=Math.max(unit * 4,Math.ceil(peak / unit) * unit);
+  const max=mini?.max ?? Math.max(unit * 4,Math.ceil(peak / unit) * unit);
   const x=i => left+i*(width-left-right)/Math.max(1,labels.length-1);
   const y=value => height-bottom-value*(height-top-bottom)/max;
   const svg=svgElement("svg",{viewBox:`0 0 ${width} ${height}`,class:"svg-chart",role:"img",
     "aria-label": "연도별 기법 " + (metric==="share" ? "근거 확인 비율" : "논문 수")});
-  for(let t=0;t<=4;t++) {
-    const value=max*t/4;
-    svg.append(svgElement("line",{x1:left,x2:width-right,y1:y(value),y2:y(value),stroke:"#dce4f3"}));
+  const ticks=mini?[0,25]:Array.from({length:5},(_,i)=>max*i/4);
+  for(const value of ticks) {
+    svg.append(svgElement("line",{x1:left,x2:width-right,y1:y(value),y2:y(value),stroke:"#dce4f3","stroke-dasharray":mini&&value?"4 3":""}));
     svg.append(svgElement("text",{x:left-7,y:y(value)+4,"text-anchor":"end",fill:"#49566d","font-size":11},
       `${Number(value.toFixed(1))}${metric==="share" ? "%" : ""}`));
   }
   labels.forEach((year,i) => {
     if(Number(selectedYear)===year) svg.append(svgElement("line",{x1:x(i),x2:x(i),y1:top,y2:height-bottom,
       stroke:"#6e8ab7","stroke-dasharray":"3 4"}));
-    svg.append(svgElement("text",{x:x(i),y:height-10,"text-anchor":"middle",fill:"#33466c","font-size":11},year));
+    svg.append(svgElement("text",{x:x(i),y:height-(mini?4:10),"text-anchor":"middle",fill:"#33466c","font-size":11},year));
   });
+  if (mini) for (const [j,item] of series.entries()) {
+    const runs=[];
+    let run=[];
+    item.values.forEach((v,i) => {
+      if(Number.isFinite(v)) run.push([x(i),y(v)]);
+      else if(run.length) {runs.push(run);run=[];}
+    });
+    if(run.length) runs.push(run);
+    for(const points of runs) {
+      if(points.length<2) continue;
+      const ground=height-bottom;
+      const area=`M${points[0][0]} ${ground} L${points.map(([px,py])=>`${px} ${py}`).join(" L")} L${points.at(-1)[0]} ${ground} Z`;
+      svg.append(svgElement("path",{d:area,fill:color(j),"fill-opacity":.11,stroke:"none"}));
+    }
+  }
   series.forEach((item,j) => {
     let path="", previous=false;
     item.values.forEach((v,i) => {
@@ -129,11 +146,11 @@ function drawSeries(series,labels,metric,choose,selectedYear) {
       path+=`${previous?" L":" M"}${x(i)} ${y(v)}`;
       previous=true;
     });
-    if(path) svg.append(svgElement("path",{d:path,fill:"none",stroke:axisColor(j),"stroke-width":2.4,
+    if(path) svg.append(svgElement("path",{d:path,fill:"none",stroke:color(j),"stroke-width":2.4,
       "stroke-dasharray":j % 3===1 ? "5 4" : j % 3===2 ? "2 3" : ""}));
     item.values.forEach((v,i) => {
       if(!Number.isFinite(v)) return;
-      const point=svgElement("circle",{cx:x(i),cy:y(v),r:4.5,fill:"white",stroke:axisColor(j),"stroke-width":2});
+      const point=svgElement("circle",{cx:x(i),cy:y(v),r:mini?2.5:4.5,fill:"white",stroke:color(j),"stroke-width":2});
       point.append(svgElement("title",{},`${labels[i]} · ${item.name} · ${Number(v.toFixed(1))}${metric==="share"?"%":"편"}`));
       if(choose) { point.style.cursor="pointer"; point.onclick=() => choose(labels[i]); }
       svg.append(point);
@@ -176,62 +193,158 @@ function tableContainer(table) {
 
 function renderFlow() {
   const wrapper=el("flow-view");
-  const known=withEvidence(data.papers,"");
-  const by=byYear(data.papers);
-  const compound=known.filter(paper => effectiveMethods(paper).length>1);
-  const multi=data.papers.filter(paper => paper.tasks.length>1);
-  const hero=panel();
-  hero.classList.add("hero");
-  const summary=heading("MICCAI 2021–2026",`의료영상 AI의 기술 흐름과 논문 근거 · 전체 ${fmt(data.papers.length)}편`);
-  const buttons=node("div","","actions");
-  buttons.append(link("기법 탐색 →","explore",{},null,true),link("기법 분포","distribution"),link("논문 지도","map",{task:""}));
-  hero.append(summary,buttons);
-  const metrics=node("div","","statcards");
-  for(const [name,value] of [["전체 수록",data.papers.length],["기법 근거 확인",known.length],
-    ["여러 기법 근거 확인",compound.length],["다중 과제",multi.length]]) {
-    const card=panel();card.append(node("strong",fmt(value)+"편"),node("p",name,"subtle"));metrics.append(card);
-  }
-  const chart=panel("기술 계보 비중 흐름");
-  const curves=commonLineages.map(name => ({name,values:by.map(({known}) => known.length
-    ? 100*known.filter(paper => hasMethod(paper,name)).length/known.length : NaN)}));
-  chart.append(seriesLegend(curves),drawSeries(curves,data.years,"share"),
-    node("p","연도별 기법 근거가 잡힌 논문 가운데 각 기법이 잡힌 비중입니다. 한 논문이 여러 계보에 포함될 수 있습니다.","subtle memo"));
-  const table=panel("과제별로 자주 확인된 세부 기법");
-  const eras=[[2021,2022],[2023,2024],[2025,2026]];
-  const grid=node("table","","data-table");
-  const body=tableHead(grid,["과제",...eras.map(([a,b]) => `${a}–${b}`)]);
-  for (const [task,label] of Object.entries(data.tasks)) {
-    row(body,label,eras.map(([start,end]) => {
-      const counts=new Map();
-      for(const paper of data.papers) {
-        if(paper.year<start || paper.year>end || !paper.tasks.includes(task)) continue;
-        for(const name of effectiveMethods(paper)) counts.set(name,(counts.get(name)??0)+1);
-      }
-      const top=[...counts].sort((a,b)=>b[1]-a[1]).slice(0,2);
-      if(!top.length) return "—";
-      const cell=node("span");
-      top.forEach(([name,count],i) => {
-        if(i) cell.append(document.createTextNode(" · "));
-        const anchor=node("a",`${name} ${fmt(count)}편`);
-        anchor.href=mapUrl("explore",{task,method:name});
-        cell.append(anchor);
+  const families=[
+    {label:"Foundation & VLM",methods:["Segment Anything","Language / Vision-Language Model"],note:"범용 분할 모델과 영상·언어 모델",color:"#2563eb"},
+    {label:"Transformer / Hybrid",methods:["Transformer"],note:"Transformer 계열과 혼합 모델",color:"#a65207"},
+    {label:"Diffusion & Generative",methods:["Diffusion","Flow Matching","Generative Adversarial Network"],note:"Diffusion, Flow Matching, GAN",color:"#087971"},
+    {label:"CNN / U-Net",methods:["CNN","U-shaped Architecture"],note:"CNN 및 U-Net 계열",color:"#555d73"},
+  ];
+  const taskLabels={segmentation:"분할",classification_detection:"진단·분류",longitudinal_prognosis:"예측·예후",
+    enhancement_reconstruction:"복원·향상",registration:"정합·추적",virtual_staining:"가상 염색"};
+  const modalities=["mri","ct","histopathology_wsi","ultrasound","xray_mammo","pet_nuclear"];
+  const state={family:null,task:"",modality:"",tab:"summary"};
+  const fits=(paper,family)=>!family || family.methods.some(method=>hasMethod(paper,method));
+  const count=(papers,name)=>papers.filter(paper=>hasMethod(paper,name)).length;
+  const topicGroups=data.groups.filter(group=>groupSummary.get(group.id));
+  const baselineYear=data.years.at(-4);
+
+  function update(focusKey) {
+    const {family,task,modality,tab}=state;
+    const context=cohort(data.papers,{tasks:task?[task]:[],modality});
+    const annual=byYear(context);
+    const matched=context.filter(paper=>fits(paper,family));
+    const familyPool=data.papers.filter(paper=>fits(paper,family));
+    const active=[family?.label,data.modalities[modality],taskLabels[task]].filter(Boolean);
+    const header=node("div","","remix-flow-header dashboard-heading");
+    const intro=node("div");
+    intro.append(node("h1","연구 패러다임 트렌드 대시보드"),node("p","카드와 표를 선택해 기술, 모달리티, 연구 과제를 교차 탐색합니다.","subtle"));
+    const filterBar=node("div","","remix-flow-filters");
+    const status=node("span",`${active.join(" · ") || "전체"} (${fmt(matched.length)}편)`,"remix-pill");
+    status.setAttribute("role","status");
+    const reset=node("button","초기화");
+    reset.type="button";
+    reset.onclick=()=>{Object.assign(state,{family:null,task:"",modality:""});update("card-0");};
+    filterBar.append(status);
+    if(active.length) filterBar.append(reset);
+    header.append(intro,filterBar);
+
+    const trend=node("section","","remix-trend");
+    const trendHeading=node("div","","remix-section-title");
+    trendHeading.append(node("h2","아키텍처별 6년 점유율 추이 (2021–2026)"),
+      node("p","25% 기준선 · 연도별 기법 근거가 확인된 논문을 기준으로 집계","subtle"));
+    const cards=node("div","","remix-paradigms");
+    const curves=families.map(item=>annual.map(({known})=>known.length
+      ? 100*known.filter(paper=>fits(paper,item)).length/known.length : NaN));
+    const chartMax=Math.max(50,25*Math.ceil(Math.max(0,...curves.flat().filter(Number.isFinite))/25));
+    families.forEach((item,index)=>{
+      const key=`card-${index}`;
+      const values=curves[index];
+      const current=values.at(-1);
+      const change=current-values[0];
+      const card=node("button","","panel remix-paradigm");
+      card.type="button";
+      card.dataset.flowKey=key;
+      card.style.setProperty("--paradigm-color",item.color);
+      card.setAttribute("aria-pressed",String(family===item));
+      const title=node("strong",item.label,"remix-card-title");
+      const left=node("div");
+      left.append(title,node("p",item.note,"subtle"));
+      const right=node("div","","remix-card-metric");
+      right.append(node("strong",Number.isFinite(current)?`${current.toFixed(1)}%`:"—"),
+        node("small",Number.isFinite(change)?`${change>0?"+":""}${change.toFixed(1)}%p (2021 대비)`:"","subtle"));
+      const top=node("div","","remix-card-top");
+      top.append(left,right);
+      card.append(top,drawSeries([{name:item.label,values}],data.years,"share",null,null,{max:chartMax,color:item.color}));
+      card.onclick=()=>{state.family=family===item?null:item;update(key);};
+      cards.append(card);
+    });
+    trend.append(trendHeading,cards);
+
+    const cross=node("div","","remix-cross");
+    const matrix=panel("모달리티별 임상 과제 분포");
+    matrix.append(node("p","셀을 선택하면 오른쪽 요약과 하단 연구 묶음이 갱신됩니다.","subtle"));
+    const taskIds=Object.keys(taskLabels);
+    const modalityRows=modalities.map(id=>{
+      const papers=cohort(familyPool,{modality:id});
+      return {id,total:papers.length,counts:taskIds.map(key=>papers.filter(paper=>paper.tasks.includes(key)).length)};
+    });
+    const maxCell=Math.max(1,...modalityRows.flatMap(item=>item.counts));
+    const table=node("table","","data-table remix-cross-table");
+    const body=tableHead(table,["모달리티",...Object.values(taskLabels),"합계"]);
+    for(const {id,total,counts} of modalityRows) {
+      const cells=counts.map((n,i)=>{
+        const key=`${id}-${taskIds[i]}`;
+        const button=node("button",fmt(n),"matrix-cell");
+        button.type="button";
+        button.dataset.flowKey=key;
+        const selected=modality===id && task===taskIds[i];
+        button.setAttribute("aria-label",`${data.modalities[id]} · ${taskLabels[taskIds[i]]} ${fmt(n)}편`);
+        button.setAttribute("aria-pressed",String(selected));
+        button.style.background=n?`rgba(0,74,198,${.08+.88*n/maxCell})`:"#f1f5f9";
+        button.style.color=n/maxCell>.57?"white":"#161c2d";
+        button.onclick=()=>{state.modality=selected?"":id;state.task=selected?"":taskIds[i];update(key);};
+        return button;
       });
-      return cell;
-    }));
+      row(body,data.modalities[id],[...cells,fmt(total)]);
+    }
+    matrix.append(tableContainer(table),node("p","합계는 모달리티별 논문 수입니다. 여러 과제를 다룬 논문이 각 셀에 포함될 수 있습니다.","subtle"));
+    const summary=panel(null,"aside");
+    const tabs=switcher([["summary","동향 요약"],["papers","논문과 근거"]],tab,value=>{state.tab=value;update(`tab-${value}`);},"선택 조건 상세");
+    for(const button of tabs.children) button.dataset.flowKey=`tab-${button.dataset.value}`;
+    summary.append(tabs);
+    const latest=matched.filter(paper=>paper.year===recent);
+    const observed=withEvidence(matched,"");
+    const topMethods=methodPreview.map(name=>[name,count(matched,name)]).filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).slice(0,3);
+    const detailMethods=new Set(family?.methods ?? topMethods.map(([name])=>name));
+    if(tab==="summary") {
+      summary.append(node("h2",active.join(" · ") || "전체 논문 동향"),node("p",`전체 ${fmt(matched.length)}편 · 기법 근거 ${fmt(observed.length)}편 · ${recent}년 ${fmt(latest.length)}편`,"subtle"));
+      const list=node("ul","","analytic-list");
+      for(const [name,n] of topMethods) {
+        const item=node("li");
+        item.append(node("span",name),node("b",`${fmt(n)}편`));
+        list.append(item);
+      }
+      if(topMethods.length) summary.append(list);
+    } else {
+      summary.append(node("h2","최근 논문과 기법 근거"),
+        evidencePreview(observed.slice().sort((a,b)=>b.year-a.year),detailMethods,""));
+    }
+    summary.append(link("선택 논문을 지도에서 보기 →","map",{task,modality,tech:family?.methods},null,true));
+    cross.append(matrix,summary);
+
+    const topics=panel("주요 연구 묶음");
+    topics.classList.add("remix-topics");
+    topics.append(node("p",`논문 지도에서 같은 기법 태그로 묶인 집단 · ${baselineYear}년 대비 ${recent}년 논문 수 변화`,"subtle"));
+    const ranked=topicGroups.map(group=>{
+      const papers=matched.filter(paper=>paper.group===group.id);
+      const name=groupSummary.get(group.id);
+      return {name,papers,n:papers.filter(paper=>paper.year===recent).length,before:papers.filter(paper=>paper.year===baselineYear).length};
+    }).filter(group=>group.papers.length).sort((a,b)=>b.n-a.n || b.papers.length-a.papers.length).slice(0,6);
+    if(ranked.length) {
+      const list=node("table","","data-table");
+      const rows=tableHead(list,["대표 기법","주요 모달리티","주요 연구 과제",`${recent}년 논문 수`,`${baselineYear}년 대비`]);
+      function topLabels(papers,labels,field) {
+        return Object.entries(labels).map(([id,label])=>[label,papers.filter(paper=>paper[field].includes(id)).length])
+          .filter(([,n])=>n).sort((a,b)=>b[1]-a[1]).slice(0,2).map(([label])=>label).join(" · ") || "—";
+      }
+      for(const {name,papers,n,before} of ranked) {
+        const change=before?(n-before)*100/before:null;
+        row(rows,name,[topLabels(papers,data.modalities,"modalities"),topLabels(papers,taskLabels,"tasks"),
+          `${fmt(n)}편`,change===null?"—":`${change>0?"+":""}${change.toFixed(1)}%`]);
+      }
+      topics.append(tableContainer(list));
+    } else topics.append(node("p","선택 조건의 연구 묶음이 없습니다.","subtle"));
+    const literature=node("a","영상 분할 문헌 묶음 보기 →","action");
+    literature.href="./literature-clusters.html";
+    topics.append(literature);
+    wrapper.replaceChildren(header,trend,cross,topics);
+    if(focusKey) wrapper.querySelector(`[data-flow-key="${focusKey}"]`)?.focus({preventScroll:true});
   }
-  table.append(tableContainer(grid));
-  const cards=node("div","","cards");
-  for(const [name,view,description] of [["기법 탐색","explore","기법 조합과 연도별 추이"],["과제별 기법 분포","distribution","과제 × 기법 행렬"],["논문 지도","map","2D·3D 분포와 원문 근거"]]) {
-    const a=node("a","","panel");
-    a.href=mapUrl(view);
-    a.append(node("strong",name+" →"),node("span",description,"subtle"));
-    cards.append(a);
-  }
-  wrapper.append(hero,metrics,chart,table,cards);
+  update();
 }
 
 function modalityOptions() {
-  return [["","전체 모달리티"],...Object.entries(data.modalities)];
+  return [["","모든 영상 종류"],...Object.entries(data.modalities)];
 }
 
 function check(label,checked,onChange,level=0) {
@@ -239,17 +352,19 @@ function check(label,checked,onChange,level=0) {
   input.type="checkbox";input.checked=checked;input.onchange=() => onChange(input.checked);
   const wrapper=labelled(label,input);
   wrapper.prepend(input);
-  wrapper.className=`level-${level}`;
+  wrapper.className=`filter-row level-${Math.min(level,3)}`;
   return wrapper;
 }
 
-function methodCheckboxes(items,container,selected,update,level=0) {
+function methodCheckboxes(items,container,selected,update,rows,level=0) {
   for(const item of items) {
-    container.append(check(item.name,selected.has(item.name),on => {
+    const option=check(item.name,selected.has(item.name),on => {
       if(on) selected.add(item.name);else selected.delete(item.name);
       update();
-    },level));
-    methodCheckboxes(item.children,container,selected,update,level+1);
+    },level);
+    container.append(option);
+    rows.set(item.name,option);
+    methodCheckboxes(item.children,container,selected,update,rows,level+1);
   }
 }
 
@@ -288,32 +403,83 @@ function renderExplore() {
   const settings={modality:data.modalities[queryParams.get("modality")] ? queryParams.get("modality") : "",
     year:recent,metric:"share",multi:initialTask==="multi",combine:"or",evidence:evidenceNames[queryParams.get("evidence")]?queryParams.get("evidence"):""};
   const layout=node("div","","analytic-layout");
-  const filters=panel("필터");
+  const filters=panel(null,"aside");
   filters.classList.add("analytic-filters");
-  const content=node("div");
+  filters.setAttribute("aria-label","탐색 조건");
+  const content=node("div","","explore-content");
+  const title=heading("복합 기법·과제 추이 탐색","");
+  const summary=title.lastChild;
 
-  function section(name) {
+  function section(name,parent=filters) {
     const group=node("fieldset");
     group.append(node("legend",name));
-    filters.append(group);
+    parent.append(group);
     return group;
   }
 
-  const taskChoice=section("연구 과제 · 여러 개 선택");
+  const sidebarTitle=node("h2","탐색 조건");
+  const scopeOptions=node("details","","explore-options");
+  scopeOptions.append(node("summary","과제와 영상 종류"));
+  scopeOptions.open=true;
+  filters.append(sidebarTitle,scopeOptions);
+  const taskChoice=section("연구 과제",scopeOptions);
   for(const [id,label] of Object.entries(data.tasks)) taskChoice.append(check(label,tasks.has(id),enabled=>{
     if(enabled) tasks.add(id);else tasks.delete(id);updateExplore();
   }));
   taskChoice.append(check("다중 과제 논문만",settings.multi,on=>{settings.multi=on;updateExplore();}));
-  section("영상 모달리티").append(dropdown(modalityOptions(),settings.modality,value=>{settings.modality=value;updateExplore();}));
-  section("근거 범위").append(dropdown(evidenceChoices,settings.evidence,value=>{settings.evidence=value;updateExplore();}));
-  const methodChoice=section("기법 계층");
+  const modality=dropdown(modalityOptions(),settings.modality,value=>{settings.modality=value;updateExplore();});
+  modality.className="filter-select";
+  modality.setAttribute("aria-label","영상 종류");
+  section("영상 종류",scopeOptions).append(modality);
+  const evidenceFilter=dropdown(evidenceChoices,settings.evidence,value=>{settings.evidence=value;updateExplore();});
+  evidenceFilter.className="filter-select";
+  evidenceFilter.setAttribute("aria-label","근거 범위");
+  section("근거 범위",scopeOptions).append(evidenceFilter);
+  const methodChoice=section("기법");
   methodChoice.classList.add("method-choice");
+  const search=node("input");
+  search.type="search";
+  search.placeholder="기법 이름 검색";
+  search.setAttribute("aria-label","기법 이름 검색");
+  search.className="technique-query";
+  const tree=node("div","","filter-tree");
+  const categoryRows=[];
+  methodChoice.append(search,tree);
   for(const category of methodGroups) {
     const detail=node("details");
     detail.open=category.name==="모델 구조";
     detail.append(node("summary",category.name));
-    methodCheckboxes(category.nodes,detail,selected,updateExplore);
-    methodChoice.append(detail);
+    const rows=new Map();
+    methodCheckboxes(category.nodes,detail,selected,updateExplore,rows);
+    categoryRows.push({detail,rows,initialOpen:detail.open});
+    tree.append(detail);
+  }
+  const treeEmpty=node("p","일치하는 기법이 없습니다.","subtle");
+  treeEmpty.hidden=true;
+  tree.append(treeEmpty);
+  search.oninput=()=>{
+    const term=search.value.trim().toLowerCase();
+    let found=false;
+    for(const {detail,rows,initialOpen} of categoryRows) {
+      let groupFound=false;
+      for(const [name,option] of rows) {
+        option.hidden=Boolean(term && !name.toLowerCase().includes(term));
+        groupFound ||= !option.hidden;
+      }
+      detail.hidden=!groupFound;
+      detail.open=term ? groupFound : initialOpen;
+      found ||= groupFound;
+    }
+    treeEmpty.hidden=found;
+  };
+
+  function setTechnique(name,enabled) {
+    if(enabled) selected.add(name);else selected.delete(name);
+    for(const {rows} of categoryRows) {
+      const control=rows.get(name)?.querySelector("input");
+      if(control) control.checked=enabled;
+    }
+    updateExplore();
   }
 
   function updateExplore() {
@@ -321,8 +487,10 @@ function renderExplore() {
     const examined=withEvidence(pool,settings.evidence);
     const annual=byYear(pool,settings.evidence);
     const names=[...selected];
-    const title=heading("복합 기법·과제 추이 탐색",
-      `대상 ${fmt(pool.length)}편 중 기법 근거 확인 ${fmt(examined.length)}편 · 근거 미확인 ${fmt(pool.length-examined.length)}편`);
+    summary.textContent=`대상 ${fmt(pool.length)}편 · 근거 확인 ${fmt(examined.length)}편`;
+    const previous=document.activeElement;
+    const previousControl=previous?.dataset.control;
+    const previousValue=previous?.dataset.value;
     const enough=(p,name)=>hasMethod(p,name,settings.evidence);
     const combined=p=>names.length && (settings.combine==="and" ? names.every(name=>enough(p,name)) : names.some(name=>enough(p,name)));
     const measure=(k,n)=> settings.metric==="count" ? k : n ? k*100/n : NaN;
@@ -334,9 +502,25 @@ function renderExplore() {
         value=>{settings.combine=value;updateExplore();},"기법 결합 조건"),
       switcher([["share","비율"],["count","논문 수"]],settings.metric,value=>{settings.metric=value;updateExplore();},"지표"));
     const chart=panel("연도별 기법 추이");
-    const labels=node("p",names.length ? names.join(" · ") : "선택한 기법 없음","subtle");
-    chart.append(labels,controls);
-    if(!names.length) chart.append(node("p","왼쪽에서 기법을 선택하세요.","subtle"));
+    const conditions=node("div","","explore-conditions");
+    const chips=node("div","","condition-chips");
+    chips.setAttribute("aria-label","선택한 기법");
+    for(const [i,name] of names.entries()) {
+      const chip=node("button",name+" ×","condition-chip");
+      chip.type="button";
+      chip.setAttribute("aria-label",`${name} 선택 해제`);
+      chip.style.setProperty("--series-color",axisColor(i));
+      chip.onclick=()=>{
+        setTechnique(name,false);
+        (content.querySelector(".condition-chip") ?? search).focus();
+      };
+      chips.append(chip);
+    }
+    if(names.length) conditions.append(chips);
+    conditions.append(controls);
+    const sections=[conditions,chart];
+    let annualTable;
+    if(!names.length) chart.append(node("p","탐색 조건에서 기법을 선택하세요.","subtle"));
     else {
       chart.append(seriesLegend(curves),drawSeries(curves,data.years,settings.metric,
         year=>{settings.year=year;updateExplore();},settings.year));
@@ -351,13 +535,13 @@ function renderExplore() {
         })]);
         tr.firstChild.append(yearButton);
       });
-      chart.append(tableContainer(grid));
+      annualTable=tableContainer(grid);
     }
     chart.append(node("p","비율의 분모는 선택 범위에서 기법 근거가 한 가지 이상 확인된 논문입니다. 기법별 건수는 중복될 수 있습니다.","subtle memo"));
 
     const focus=annual.find(x=>x.year===settings.year).known;
     const paired=focus.filter(paper=>effectiveMethods(paper,settings.evidence).length>1);
-    const pairs=panel(`동시 확인된 기법 조합 · ${settings.year}`);
+    const pairs=panel(`함께 쓰인 기법 · ${settings.year}`);
     const results=node("ul","","analytic-list");
     for(const [name,count] of combinations(paired,settings.evidence)) {
       const li=node("li");li.append(node("span",name),node("b",fmt(count)+"편"));results.append(li);
@@ -365,16 +549,30 @@ function renderExplore() {
     pairs.append(results.children.length?results:node("p","표시할 기법 조합이 없습니다.","subtle"));
     const matching=focus.filter(combined);
     const evidence=panel(`${settings.year}년 논문과 근거 · ${fmt(matching.length)}편`);
-    evidence.append(labelled("연도",dropdown(data.years.map(y=>[y,y]),settings.year,v=>{settings.year=Number(v);updateExplore();})),
-      evidencePreview(matching,selected,settings.evidence));
+    const evidenceYear=dropdown(data.years.map(y=>[y,y]),settings.year,v=>{settings.year=Number(v);updateExplore();});
+    evidenceYear.dataset.control="evidence-year";
+    evidenceYear.dataset.value="picker";
+    evidence.append(labelled("연도",evidenceYear),evidencePreview(matching,selected,settings.evidence));
     if (matching.length) evidence.append(link("선택 논문을 지도에서 보기 →","map",
       {task:settings.multi?"multi":"",taskSet:[...tasks],year:settings.year,modality:settings.modality,
        evidence:settings.evidence,tech:names,join:settings.combine},null,true));
-    content.replaceChildren(title,chart,pairs,evidence);
+    const insights=node("div","","insight-grid");
+    insights.append(pairs,evidence);
+    sections.push(insights);
+    if(annualTable) sections.push(annualTable);
+    content.replaceChildren(...sections);
+    if(previousControl && previousValue) {
+      for(const control of content.querySelectorAll("[data-control]")) {
+        if(control.dataset.control===previousControl && control.dataset.value===previousValue) {
+          control.focus({preventScroll:true});
+          break;
+        }
+      }
+    }
   }
 
   layout.append(filters,content);
-  wrapper.append(layout);
+  wrapper.append(title,layout);
   updateExplore();
 }
 
@@ -387,19 +585,31 @@ function renderDistribution() {
     method:methodPreview.includes(requestedMethod)?requestedMethod:"Transformer"};
 
   function updateDistribution() {
+    const previous=document.activeElement;
+    const previousControl=previous?.dataset.control;
+    const previousValue=previous?.dataset.value;
     const pool=cohort(data.papers,{year:states.year,modality:states.modality});
     const known=withEvidence(pool,states.evidence);
-    const axes=states.axis ? methodGroups.find(x=>x.name===states.axis).nodes.map(x=>x.name) : methodPreview;
+    const columns=(states.axis ? methodGroups.filter(x=>x.name===states.axis) : methodGroups).map(
+      ({name,nodes})=>({category:name,names:nodes.map(x=>x.name).filter(name=>states.axis || methodPreview.includes(name))})
+    ).filter(column=>column.names.length);
+    const axes=columns.flatMap(column=>column.names);
     if (!axes.includes(states.method)) states.method=axes[0];
     const title=heading("과제 × 기법 분포",
       `${states.year || "2021–2026"} · 기법 근거 확인 ${fmt(known.length)} / 전체 ${fmt(pool.length)}편`);
-    const controls=node("div","","analytic-controls");
-    controls.append(labelled("기간",dropdown([["","전체 연도"],...data.years.map(year=>[year,year])],states.year,
-      value=>{states.year=value;updateDistribution();})),
-      labelled("기법 축",dropdown([["","대표 기법"],...methodGroups.map(x=>[x.name,x.name])],states.axis,
+    const controls=node("div","","analytic-controls distribution-controls");
+    const imageType=dropdown(modalityOptions(),states.modality,value=>{states.modality=value;updateDistribution();});
+    imageType.dataset.control="영상 종류";
+    imageType.dataset.value="picker";
+    const evidenceFilter=dropdown(evidenceChoices,states.evidence,value=>{states.evidence=value;updateDistribution();});
+    evidenceFilter.dataset.control="근거 범위";
+    evidenceFilter.dataset.value="picker";
+    controls.append(switcher([["","전체"],...data.years.map(year=>[String(year),String(year)])],states.year,
+      value=>{states.year=value;updateDistribution();},"기간"),
+      labelled("기법 계열",dropdown([["","대표 기법"],...methodGroups.map(x=>[x.name,x.name])],states.axis,
         value=>{states.axis=value;updateDistribution();})),
-      labelled("모달리티",dropdown(modalityOptions(),states.modality,value=>{states.modality=value;updateDistribution();})),
-      labelled("근거 범위",dropdown(evidenceChoices,states.evidence,value=>{states.evidence=value;updateDistribution();})),
+      labelled("영상 종류",imageType),
+      labelled("근거 범위",evidenceFilter),
       switcher([["share","비율"],["count","논문 수"]],states.metric,value=>{states.metric=value;updateDistribution();},"지표"));
     const tasks=[...Object.entries(data.tasks),["multi","다중 과제"]];
     const allRows=tasks.map(([id,label])=>{
@@ -409,9 +619,46 @@ function renderDistribution() {
       return {id,label,all,observed,cells};
     });
     const maxCount=Math.max(1,...allRows.flatMap(x=>x.cells.map(c=>c.length)));
-    const matrix=panel("과제 × 기법 교차 집계");
+    const matrix=panel();
+    const matrixHeading=node("div","","matrix-header");
+    const scale=node("div","","matrix-legend");
+    const key=node("span",states.metric==="share"?"비율":"논문 수");
+    scale.append(key);
+    const levels=[0,.25,.5,.75,1];
+    levels.forEach((step,i)=>{
+      const sample=node("span","","matrix-swatch");
+      sample.style.background=i===0 ? "#fff" : `rgba(0,74,198,${.07+.86*step})`;
+      sample.setAttribute("aria-hidden","true");
+      scale.append(sample);
+    });
+    scale.append(node("span",states.metric==="share"?"0–50%":"낮음–높음"));
+    matrixHeading.append(node("h2","과제별 기법 비교"),scale);
+    matrix.append(matrixHeading);
     const table=node("table","","data-table");
-    const rows=tableHead(table,["과제","근거 확인 / 전체",...axes]);
+    const header=table.createTHead();
+    const top=header.insertRow();
+    for(const heading of ["과제","근거 확인 / 전체"]) {
+      const th=node("th",heading);
+      th.scope="col";
+      th.rowSpan=2;
+      top.append(th);
+    }
+    for(const {category,names} of columns) {
+      const th=node("th",category);
+      th.scope="colgroup";
+      th.colSpan=names.length;
+      top.append(th);
+    }
+    const labels=header.insertRow();
+    const shorter={"Language / Vision-Language Model":"LLM / VLM","U-shaped Architecture":"U자형 모델",
+      "State Space Model":"상태 공간 모델","Test-Time Adaptation":"Test-time 적응"};
+    for(const name of axes) {
+      const th=node("th",shorter[name] ?? name);
+      th.scope="col";
+      th.title=name;
+      labels.append(th);
+    }
+    const rows=table.createTBody();
     for(const {id,label,all,observed,cells} of allRows) {
       row(rows,label,[`${fmt(observed.length)} / ${fmt(all.length)}`,...cells.map((cell,i)=>{
         const count=cell.length;
@@ -431,20 +678,69 @@ function renderDistribution() {
     const chosen=allRows.find(row=>row.id===states.task);
     const papers=chosen.cells[axes.indexOf(states.method)];
     const aside=panel(`${chosen.label} × ${states.method}`,"aside");
+    aside.classList.add("distribution-detail");
     const query={task:states.task==="multi"?"multi":states.task,method:states.method,modality:states.modality,evidence:states.evidence};
     aside.append(node("strong",`${fmt(papers.length)} / ${fmt(chosen.observed.length)}편 (${pct(papers.length,chosen.observed.length)})`),
       node("p",`해당 과제 ${fmt(chosen.all.length)}편 · 근거 미확인 ${fmt(chosen.all.length-chosen.observed.length)}편`,"subtle"),
       link("6개년 추이 보기 →","explore",query),
       link(`논문 ${fmt(papers.length)}편 지도 보기 →`,"map",{...query,year:states.year},null,true),
       evidencePreview(papers,[states.method],states.evidence));
-    const grid=node("div","","distribution-layout");grid.append(matrix,aside);
+    const grid=node("div","","distribution-layout distribution-grid");grid.append(matrix,aside);
     wrapper.replaceChildren(title,controls,grid);
+    if(previousControl && previousValue!==undefined) {
+      for(const control of controls.querySelectorAll("[data-control]")) {
+        if(control.dataset.control===previousControl && control.dataset.value===previousValue) {
+          control.focus({preventScroll:true});
+          break;
+        }
+      }
+    }
   }
   updateDistribution();
+}
+
+function renderCriteria() {
+  const wrapper=el("criteria-view");
+  const known=withEvidence(data.papers,"").length;
+  const title=heading("집계 기준","MICCAI 2021–2026 · " + fmt(data.papers.length) + "편");
+  const stages=node("div","","criteria-grid");
+  for (const [name,value,description] of [
+    ["논문 자료",fmt(data.papers.length)+"편","수록된 제목과 저자 초록을 사용합니다."],
+    ["연구 과제와 영상 종류",Object.keys(data.tasks).length+"개 과제","논문 하나에 여러 과제와 영상 종류가 붙을 수 있습니다."],
+    ["기법 범위",methods.length+"종","제목과 초록의 제안·사용 문장을 확인합니다."],
+    ["기법 근거",fmt(known)+"편","수록 자료에서 한 가지 이상 근거가 잡힌 논문입니다."],
+  ]) {
+    const card=panel();
+    card.append(node("p",value,"subtle"),node("h2",name),node("p",description,"subtle"));
+    stages.append(card);
+  }
+  const main=panel("기법 계열별 포함 기준");
+  const grid=node("table","","data-table");
+  const body=tableHead(grid,["기법 축","기법 예시","판정 기준"]);
+  for (const [axis,examples,rule] of [
+    ["모델 구조","Transformer, Swin, Mamba, U-Net","제목이나 방법을 설명하는 문장에서 확인한 기법을 표시합니다."],
+    ["표현·생성·복원","Diffusion, Flow Matching, NeRF","분할 전후의 생성·복원 과정에서 실제 사용이 드러나는 표현을 살핍니다."],
+    ["기반 모델·시스템","MedSAM, CLIP, Multi-Agent","모델이나 에이전트 구현 근거와 일반적인 용어 사용을 구분합니다."],
+    ["학습·적응","FedAvg, Mean Teacher, Test-Time Adaptation","학습 방식과 적응 조건의 근거를 함께 확인합니다."],
+  ]) row(body,axis,[examples,rule]);
+  main.append(tableContainer(grid));
+  const side=node("aside");
+  const ratio=panel("비율과 논문 수");
+  ratio.append(node("p","비율은 선택 범위에서 기법 근거가 한 가지 이상 잡힌 논문을 분모로 계산합니다.","subtle"),
+    node("p","기법별 집계는 중복될 수 있습니다. 동일한 기법의 상위 태그 편수에는 하위 태그 편수가 포함됩니다.","subtle"));
+  const sources=panel("근거 범위");
+  sources.append(node("p","제목, 저자 초록, 본문 발췌를 구분해 표시합니다. 모호한 경우에는 원문과 근거 문장을 함께 확인할 수 있습니다.","subtle"));
+  side.append(ratio,sources);
+  const layout=node("div","","criteria-body");
+  layout.append(main,side);
+  const mapRules=el("map-method");
+  mapRules.open=true;
+  wrapper.append(title,stages,layout,mapRules);
 }
 
 if(currentView==="flow")renderFlow();
 if(currentView==="explore")renderExplore();
 if(currentView==="distribution")renderDistribution();
+if(currentView==="criteria")renderCriteria();
 if(location.hash==="#map-method")el("map-method").open=true;
 el("criteria-link").addEventListener("click",()=>{el("map-method").open=true;});
