@@ -151,7 +151,9 @@ function drawSeries(series,labels,metric,choose,selectedYear,mini=null) {
     item.values.forEach((v,i) => {
       if(!Number.isFinite(v)) return;
       const point=svgElement("circle",{cx:x(i),cy:y(v),r:mini?2.5:4.5,fill:"white",stroke:color(j),"stroke-width":2});
-      point.append(svgElement("title",{},`${labels[i]} · ${item.name} · ${Number(v.toFixed(1))}${metric==="share"?"%":"편"}`));
+      const sample=item.samples?.[i];
+      const detail=sample? ` (${fmt(sample.count)}/${fmt(sample.total)}편)` : "";
+      point.append(svgElement("title",{},`${labels[i]} · ${item.name} · ${Number(v.toFixed(1))}${metric==="share"?"%":"편"}${detail}`));
       if(choose) { point.style.cursor="pointer"; point.onclick=() => choose(labels[i]); }
       svg.append(point);
     });
@@ -214,7 +216,8 @@ function renderFlow() {
     const annual=byYear(context);
     const matched=context.filter(paper=>fits(paper,family));
     const familyPool=data.papers.filter(paper=>fits(paper,family));
-    const active=[family?.label,data.modalities[modality],taskLabels[task]].filter(Boolean);
+    const scope=[data.modalities[modality],taskLabels[task]].filter(Boolean);
+    const active=[family?.label,...scope].filter(Boolean);
     const header=node("div","","remix-flow-header dashboard-heading");
     const intro=node("div");
     intro.append(node("h1","연구 패러다임 트렌드 대시보드"),node("p","카드와 표를 선택해 기술, 모달리티, 연구 과제를 교차 탐색합니다.","subtle"));
@@ -230,17 +233,20 @@ function renderFlow() {
 
     const trend=node("section","","remix-trend");
     const trendHeading=node("div","","remix-section-title");
-    trendHeading.append(node("h2","아키텍처별 6년 점유율 추이 (2021–2026)"),
-      node("p","25% 기준선 · 연도별 기법 근거가 확인된 논문을 기준으로 집계","subtle"));
+    const observedTotal=annual.reduce((sum,{known})=>sum+known.length,0);
+    trendHeading.append(node("h2","기법 계열별 비율과 연도별 추이 (2021–2026)"),
+      node("p",`${scope.join(" · ") || "전체"} ${fmt(context.length)}편 중 기법 근거 확인 ${fmt(observedTotal)}편`,"subtle"));
     const cards=node("div","","remix-paradigms");
-    const curves=families.map(item=>annual.map(({known})=>known.length
-      ? 100*known.filter(paper=>fits(paper,item)).length/known.length : NaN));
+    const samples=families.map(item=>annual.map(({known})=>({
+      count:known.filter(paper=>fits(paper,item)).length,total:known.length
+    })));
+    const curves=samples.map(series=>series.map(({count,total})=>total?100*count/total:NaN));
     const chartMax=Math.max(50,25*Math.ceil(Math.max(0,...curves.flat().filter(Number.isFinite))/25));
     families.forEach((item,index)=>{
       const key=`card-${index}`;
       const values=curves[index];
-      const current=values.at(-1);
-      const change=current-values[0];
+      const total=samples[index].reduce((sum,sample)=>sum+sample.count,0);
+      const latest=samples[index].at(-1);
       const card=node("button","","panel remix-paradigm");
       card.type="button";
       card.dataset.flowKey=key;
@@ -250,11 +256,12 @@ function renderFlow() {
       const left=node("div");
       left.append(title,node("p",item.note,"subtle"));
       const right=node("div","","remix-card-metric");
-      right.append(node("strong",Number.isFinite(current)?`${current.toFixed(1)}%`:"—"),
-        node("small",Number.isFinite(change)?`${change>0?"+":""}${change.toFixed(1)}%p (2021 대비)`:"","subtle"));
+      right.append(node("strong",pct(total,observedTotal)),
+        node("small",observedTotal?`6년 합계 ${fmt(total)}/${fmt(observedTotal)}편`:"기법 근거 없음","subtle"),
+        node("small",latest.total?`${recent}년 ${fmt(latest.count)}/${fmt(latest.total)}편`:`${recent}년 기법 근거 없음`,"subtle"));
       const top=node("div","","remix-card-top");
       top.append(left,right);
-      card.append(top,drawSeries([{name:item.label,values}],data.years,"share",null,null,{max:chartMax,color:item.color}));
+      card.append(top,drawSeries([{name:item.label,values,samples:samples[index]}],data.years,"share",null,null,{max:chartMax,color:item.color}));
       card.onclick=()=>{state.family=family===item?null:item;update(key);};
       cards.append(card);
     });
@@ -650,12 +657,14 @@ function renderDistribution() {
       top.append(th);
     }
     const labels=header.insertRow();
-    const shorter={"Language / Vision-Language Model":"LLM / VLM","U-shaped Architecture":"U자형 모델",
-      "State Space Model":"상태 공간 모델","Test-Time Adaptation":"Test-time 적응"};
+    const shorter={"Language / Vision-Language Model":"LLM / VLM","U-shaped Architecture":"U-Net·V-Net 계열",
+      "State Space Model":"SSM","Test-Time Adaptation":"Test-time 적응"};
+    const descriptions={"U-shaped Architecture":"U-Net, nnU-Net, U-Net++, V-Net 등을 포함하는 계열",
+      "State Space Model":"State Space Model (Mamba 등)"};
     for(const name of axes) {
       const th=node("th",shorter[name] ?? name);
       th.scope="col";
-      th.title=name;
+      th.title=descriptions[name] ?? name;
       labels.append(th);
     }
     const rows=table.createTBody();
@@ -667,7 +676,7 @@ function renderDistribution() {
         const saturation=states.metric==="share"?Math.min(1,share/.5):count/maxCount;
         button.style.background=observed.length&&count?`rgba(0,74,198,${.07+.86*saturation})`:"#fff";
         button.style.color=saturation>.58?"white":"#141b2b";
-        button.setAttribute("aria-label",`${label} × ${axes[i]} · ${fmt(count)}편 / 근거 확인 ${fmt(observed.length)}편`);
+        button.setAttribute("aria-label",`${label} × ${shorter[axes[i]] ?? axes[i]} · ${fmt(count)}편 / 근거 확인 ${fmt(observed.length)}편`);
         button.setAttribute("aria-pressed",String(states.task===id&&states.method===axes[i]));
         button.onclick=()=>{states.task=id;states.method=axes[i];updateDistribution();
           [...el("distribution-view").querySelectorAll(".matrix-cell")].find(item=>item.getAttribute("aria-pressed")==="true")?.focus();};
@@ -677,7 +686,7 @@ function renderDistribution() {
     matrix.append(tableContainer(table),node("p","색이 짙을수록 값이 큽니다. 비율은 0–50%에서 색을 구분합니다. —는 기법 근거가 잡힌 분모가 없는 셀입니다.","subtle memo"));
     const chosen=allRows.find(row=>row.id===states.task);
     const papers=chosen.cells[axes.indexOf(states.method)];
-    const aside=panel(`${chosen.label} × ${states.method}`,"aside");
+    const aside=panel(`${chosen.label} × ${shorter[states.method] ?? states.method}`,"aside");
     aside.classList.add("distribution-detail");
     const query={task:states.task==="multi"?"multi":states.task,method:states.method,modality:states.modality,evidence:states.evidence};
     aside.append(node("strong",`${fmt(papers.length)} / ${fmt(chosen.observed.length)}편 (${pct(papers.length,chosen.observed.length)})`),

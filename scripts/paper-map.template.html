@@ -237,6 +237,10 @@ main { flex:1; min-width:0; padding:24px 0 36px }
 .distribution-layout aside > strong { display:block; font-size:22px; margin-top:10px; font-variant-numeric:tabular-nums }
 .distribution-layout aside .action { display:flex; justify-content:center; }
 .table-wrap { max-width:100%; overflow:auto }
+#distribution-view .table-wrap { overflow-x:auto; min-inline-size:0 }
+#distribution-view .data-table th { word-break:keep-all; overflow-wrap:normal }
+#distribution-view .data-table td { white-space:nowrap }
+#distribution-view .distribution-detail { min-inline-size:0; overflow-wrap:anywhere }
 .criteria-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:12px }
 .criteria-grid .panel p { margin-top:5px }
 .criteria-body { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:18px }
@@ -543,7 +547,6 @@ main { flex:1; min-width:0; padding:24px 0 36px }
       <a href="?view=flow" data-view-link="flow">트렌드 대시보드</a>
       <a href="?view=explore" data-view-link="explore">기법 탐색</a>
       <a href="?view=distribution" data-view-link="distribution">기법 분포</a>
-      <a href="?view=map" data-view-link="map">논문 지도</a>
       <a href="./literature-clusters.html">문헌 묶음</a>
       <a href="?view=criteria" data-view-link="criteria" id="criteria-link">집계 기준</a>
     </nav>
@@ -629,7 +632,7 @@ const pages = {flow:"트렌드 대시보드",explore:"기법 탐색",distributio
 const currentView = Object.hasOwn(pages,requestedView) ? requestedView : "map";
 for (const view of Object.keys(pages)) {
   el(`${view}-view`).hidden = currentView !== view;
-  if (currentView === view) document.querySelector(`[data-view-link="${view}"]`).setAttribute("aria-current","page");
+  if (currentView === view) document.querySelector(`[data-view-link="${view}"]`)?.setAttribute("aria-current","page");
 }
 document.title = `${pages[currentView]} · MICCAI Trends`;
 const menuButton=document.querySelector(".nav-toggle");

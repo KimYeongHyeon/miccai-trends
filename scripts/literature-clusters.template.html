@@ -33,7 +33,7 @@
     h3 { font-size:15px }
     .muted { color:var(--muted); font-size:13px }
     .page-heading { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:4px 14px; border-bottom:1px solid var(--line); padding-bottom:11px; margin-bottom:16px }
-    #coverage { font:12px/1.6 var(--numerals) }
+    #coverage { line-height:1.6; font-variant-numeric:tabular-nums; word-break:keep-all }
     .dashboard { display:grid; grid-template-columns:minmax(0,69fr) minmax(0,31fr); gap:24px; align-items:start }
     .panel { min-width:0; background:white; border:1px solid var(--line); border-radius:8px }
     .chart-top { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:7px 12px; padding:13px 15px; border-bottom:1px solid var(--line) }
@@ -102,7 +102,6 @@
       <a href="./paper-map.html?view=flow">트렌드 대시보드</a>
       <a href="./paper-map.html?view=explore">기법 탐색</a>
       <a href="./paper-map.html?view=distribution">기법 분포</a>
-      <a href="./paper-map.html?view=map">논문 지도</a>
       <a href="./literature-clusters.html" aria-current="page">문헌 묶음</a>
       <a href="./paper-map.html?view=criteria">집계 기준</a>
     </nav>
@@ -124,7 +123,7 @@
     <noscript><p>주제를 탐색하려면 JavaScript를 켜거나 논문 목록 CSV를 열어 주세요.</p></noscript>
   </main>
   <footer class="footer"><div class="footer-inner">
-    <details><summary>주제 선정 기준</summary><p>MICCAI 2021–2026의 영상 분할 논문을 제목과 초록의 유사성을 바탕으로 모았습니다. 대표 논문을 읽어보며 각 주제의 범위를 살펴볼 수 있습니다.</p></details>
+    <details><summary>주제 선정 기준</summary><p>MICCAI 2021–2026 영상 분할 논문 가운데 저자 초록이 없는 19편을 제외했습니다. 제목과 초록이 유사한 논문을 함께 읽을 수 있도록 주제별로 묶었습니다.</p></details>
     <a href="./literature-clusters.csv" download>논문 목록 CSV</a>
   </div></footer>
   <script type="application/json" id="literature-data"><!-- LITERATURE_DATA --></script>
@@ -150,7 +149,7 @@
     button.setAttribute("aria-expanded",String(!open));
     el("site-menu").classList.toggle("is-open",!open);
   };
-  el("coverage").textContent = `MICCAI 2021–2026 · 논문 ${format(data.papers.length)}편 · 주제 ${data.groups.length}개`;
+  el("coverage").textContent = `MICCAI 전체 4,875편 중 영상 분할은 1,109편입니다. 저자 초록이 있는 ${format(data.papers.length)}편을 ${data.groups.length}개 주제로 묶었습니다.`;
   function paperList(rows) {
     const list = node("ul","","papers");
     for (const paper of rows) {
